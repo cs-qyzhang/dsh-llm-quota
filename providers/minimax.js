@@ -1,5 +1,5 @@
 /**
- * MiniMax Coding Plan / M Plan quota. Usage is measured in prompts, counted in
+ * MiniMax M Plan quota. Usage is measured in prompts, counted in
  * a dynamic 5-hour window plus a weekly window; both figures come from the
  * subscription key used for inference.
  */
@@ -10,6 +10,8 @@ export const kind = 'minimax'
 export const hosts = {
   'api.minimax.io': 'https://api.minimax.io/v1/token_plan/remains',
   'api.minimaxi.com': 'https://api.minimaxi.com/v1/token_plan/remains',
+  'api.minimax.cn': 'https://api.minimax.cn/v1/token_plan/remains',
+  'www.minimaxi.com': 'https://www.minimaxi.com/v1/token_plan/remains',
 }
 
 export const view = { preset: 'plan', title: 'MiniMax' }
@@ -17,8 +19,6 @@ export const view = { preset: 'plan', title: 'MiniMax' }
 export function present(data) {
   return { title: data.model ? `MiniMax · ${data.model}` : 'MiniMax' }
 }
-
-const PLAN_PATHS = ['/v1/token_plan/remains', '/v1/coding_plan/remains']
 
 const FIVE_HOUR = {
   percentField: 'current_interval_remaining_percent',
@@ -58,40 +58,12 @@ export async function read({ route, credentials, http, nowIso }, _route) {
   return result
 }
 
-/**
- * The newer M Plan endpoint and the legacy Coding Plan endpoint share a payload
- * but not every subscription key is accepted by both, so try the documented
- * sibling before failing. Custom endpoints outside these paths are used as-is.
- */
 async function readRemains(http, endpoint, key) {
-  let lastError
-  for (const candidate of candidatesFor(endpoint)) {
-    try {
-      const json = await http.json(candidate, {
-        headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
-      })
-      checkBusinessCode(json)
-      return json
-    } catch (error) {
-      lastError = error
-    }
-  }
-  throw lastError ?? new Error('invalid quota response')
-}
-
-function candidatesFor(endpoint) {
-  if (typeof endpoint !== 'string' || endpoint.length === 0) return []
-  let url
-  try {
-    url = new URL(endpoint)
-  } catch {
-    return [endpoint]
-  }
-  if (!PLAN_PATHS.includes(url.pathname)) return [endpoint]
-  return [
-    endpoint,
-    ...PLAN_PATHS.filter((path) => path !== url.pathname).map((path) => `${url.origin}${path}`),
-  ]
+  const json = await http.json(endpoint, {
+    headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
+  })
+  checkBusinessCode(json)
+  return json
 }
 
 function checkBusinessCode(json) {

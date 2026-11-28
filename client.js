@@ -1090,6 +1090,13 @@ section[data-menu-group]:has(span[data-provider-id]) > [data-menu-group-heading]
         source ? h('span', { style: { color: TOKENS.textDim, fontSize: 11 } },
           sourceKey ? tr(sourceKey) : tr('credentialSource', { source })) : null),
       h('p', { style: { margin: 0, color: TOKENS.textDim, fontSize: 11, lineHeight: '16px' } }, props.hint),
+      props.docs ? h('p', { style: { margin: 0, fontSize: 11, lineHeight: '16px' } },
+        h('a', {
+          href: props.docs.href,
+          target: '_blank',
+          rel: 'noreferrer',
+          style: { color: TOKENS.link },
+        }, props.docs.label)) : null,
       h('div', { style: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 } },
         h('input', {
           type: visible ? 'text' : 'password',
@@ -1427,6 +1434,9 @@ section[data-menu-group]:has(span[data-provider-id]) > [data-menu-group-heading]
           label: views.text(row.label, tr),
           hint: views.text(row.hint, tr),
           placeholder: views.text(row.placeholder, tr),
+          docs: row.docs && typeof row.docs.href === 'string' && /^https:\/\//i.test(row.docs.href)
+            ? { href: row.docs.href, label: views.text(row.docs.label, tr) }
+            : undefined,
         })))
     }
 

@@ -2,22 +2,24 @@
  * Anthropic month-to-date organization spend (usage-type quota).
  *
  * Anthropic exposes no balance endpoint, so the plugin reports the current
- * UTC month's rated cost from the Admin API cost report. Reading it needs the
- * organization Admin API key (sk-ant-admin...) created in the Claude Console,
- * never the inference API key used for Messages requests; `routeFor` lets the
+ * UTC month's rated cost from the Usage and Cost Analytics API. Reading needs
+ * the organization Admin API key (sk-ant-admin...) created in the Claude
+ * Console, never the inference API key used for Messages requests; the key's
+ * `read:analytics` scope covers both analytics endpoints. `routeFor` lets the
  * integration side swap the profile's credential reference for that key.
- * Amounts are decimal strings in USD cents ("123.45" = $1.23) and report data
- * lags live usage by about five minutes.
+ * Amounts are decimal strings in USD cents ("123.45" = $1.23); analytics data
+ * typically refreshes within four hours of the underlying usage.
  */
 
 import { currentUtcMonth, decimalAmount } from './shared.js'
 
 export const kind = 'anthropic'
-export const DEFAULT_ENDPOINT = 'https://api.anthropic.com/v1/organizations/cost_report'
+export const DEFAULT_ENDPOINT = 'https://api.anthropic.com/v1/organizations/analytics/cost'
 export const KEY_NAMES = ['ANTHROPIC_ADMIN_KEY', 'ANTHROPIC_ADMIN_API_KEY']
 
-const USAGE_ENDPOINT = 'https://api.anthropic.com/v1/organizations/usage_report/messages'
+const ANALYTICS_USAGE_ENDPOINT = 'https://api.anthropic.com/v1/organizations/analytics/usage'
 const ANTHROPIC_VERSION = '2023-06-01'
+const ANALYTICS_BETA = 'analytics-usage-cost-2026-08-24'
 const MAX_PAGES = 100
 
 export const hosts = {
@@ -47,22 +49,24 @@ export async function read({ route, credentials, http, nowIso }, _route) {
   if (!key) return { reason: 'missing-credential' }
 
   const { startIso, endIso } = currentUtcMonth()
-  const query = `starting_at=${encodeURIComponent(startIso)}&ending_at=${encodeURIComponent(endIso)}&bucket_width=1d`
+  const range = `starting_at=${encodeURIComponent(startIso)}&ending_at=${encodeURIComponent(endIso)}`
   const headers = {
     'x-api-key': key,
     'anthropic-version': ANTHROPIC_VERSION,
+    'anthropic-beta': ANALYTICS_BETA,
     Accept: 'application/json',
   }
-  const base = route.endpoint ?? DEFAULT_ENDPOINT
+  const costEndpoint = route.endpoint ?? DEFAULT_ENDPOINT
 
-  // Token counts are best-effort extras; a failing usage report must not sink
-  // the cost result.
-  const [cost, usage] = await Promise.all([
-    fetchPages(http, `${base}?${query}`, headers),
-    fetchPages(http, `${USAGE_ENDPOINT}?${query}`, headers).catch(() => undefined),
+  // Token counts are best-effort extras on top of the cost result.
+  const [items, usageRows] = await Promise.all([
+    fetchPages(http, `${costEndpoint}?${range}&group_by%5B%5D=cost_type`, headers)
+      .then(analyticsCostItemsOf),
+    fetchPages(http, `${ANALYTICS_USAGE_ENDPOINT}?${range}`, headers)
+      .then(analyticsUsageRowsOf)
+      .catch(() => undefined),
   ])
 
-  const items = cost.flatMap(costItemsOf)
   let totalCents = 0
   const centsByType = new Map()
   for (const item of items) {
@@ -87,9 +91,7 @@ export async function read({ route, credentials, http, nowIso }, _route) {
       [...centsByType].map(([costType, cents]) => [costType, decimalAmount(cents / 100)]),
     )
   }
-  const tokens = usage === undefined
-    ? undefined
-    : tokensOf(usage.length === 1 ? usage[0] : { data: usage.flatMap((page) => page.data) })
+  const tokens = tokensOf(usageRows)
   if (tokens) Object.assign(result, tokens)
   return result
 }
@@ -112,35 +114,41 @@ async function fetchPages(http, url, headers) {
   throw new Error('quota response exceeds pagination limit')
 }
 
-/** Flatten the daily buckets of a cost/usage report into their result rows. */
-function rowsOf(json) {
-  if (Array.isArray(json?.data)) {
-    const rows = []
-    for (const bucket of json.data) {
-      if (!bucket || typeof bucket !== 'object' || !Array.isArray(bucket.results)) {
+/**
+ * Pull `{ amount, cost_type }` items out of Analytics cost pages: each row
+ * carries its amount in `cost` and its cost type in `group`.
+ */
+function analyticsCostItemsOf(pages) {
+  const items = []
+  for (const page of pages) {
+    for (const row of page.data) {
+      const cost = row?.cost
+      if (!cost || typeof cost !== 'object' || !Number.isFinite(Number(cost.amount ?? 0))) {
         throw new Error('invalid quota response')
       }
-      rows.push(...bucket.results)
+      const costType = typeof row.group?.cost_type === 'string' && row.group.cost_type ? row.group.cost_type : 'unknown'
+      items.push({ amount: cost.amount, cost_type: costType })
     }
-    return rows
   }
-  if (Array.isArray(json?.results)) return json.results
-  throw new Error('invalid quota response')
+  return items
 }
 
-function costItemsOf(json) {
-  return rowsOf(json)
+/** Pull the per-row `usage` metrics out of Analytics usage pages. */
+function analyticsUsageRowsOf(pages) {
+  const rows = []
+  for (const page of pages) {
+    for (const row of page.data) {
+      const usage = row?.usage
+      if (!usage || typeof usage !== 'object') throw new Error('invalid quota response')
+      rows.push(usage)
+    }
+  }
+  return rows
 }
 
 /** Best-effort token totals; anything unexpected just drops the extras. */
-function tokensOf(json) {
-  let rows
-  try {
-    rows = rowsOf(json)
-  } catch {
-    return undefined
-  }
-  if (rows.length === 0) return undefined
+function tokensOf(rows) {
+  if (!Array.isArray(rows) || rows.length === 0) return undefined
   let inputTokens = 0
   let outputTokens = 0
   for (const row of rows) {

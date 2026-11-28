@@ -387,8 +387,8 @@ test('gates failed and stale payloads per surface', () => {
   ]) {
     assert.equal(labels({ ok: false, kind, reason: 'missing-credential' }).error, label, kind)
   }
-  assert.equal(labels({ ok: false, kind: 'xiaomi-mimo', reason: 'missing-cookie' }).error, 'missingCookie')
-  assert.equal(labels({ ok: false, kind: 'qwen', reason: 'missing-console-token' }).error, 'missingConsoleToken')
+  assert.equal(labels({ ok: false, kind: 'xiaomi-mimo', reason: 'missing-credential' }).error, 'missingCredential')
+  assert.equal(labels({ ok: false, kind: 'qwen', reason: 'missing-access-key' }).error, 'missingAccessKey')
   assert.equal(labels({ ok: false, kind: 'xai', reason: 'missing-management-key' }).error, 'missingManagementKey')
   assert.equal(labels({ ok: false, kind: 'account-balance', reason: 'signed-out' }).error, 'signedOut')
   assert.equal(labels({ ok: false, kind: 'openai', reason: 'error' }).error, 'error')

@@ -6,9 +6,12 @@
  *
  * Authenticated with a ChatGPT OAuth access token
  * (`Authorization: Bearer <token>`) plus the `ChatGPT-Account-Id` header.
- * `rate_limit.primary_window` is the 5-hour window and
- * `rate_limit.secondary_window` the weekly window; both report
- * `used_percent` with `reset_at` (or `reset_after_seconds`) for the reset.
+ * `rate_limit.primary_window` is the 5-hour window, `rate_limit.secondary_window`
+ * the weekly window, and `rate_limit.monthly_window` an optional monthly window;
+ * each reports `used_percent` (the consumed share of the window cap) with
+ * `reset_at` (epoch seconds or ISO string) or `reset_after_seconds` for the
+ * reset. A readable primary window is required; the weekly and monthly windows
+ * are optional.
  *
  * NOTE: this endpoint is an undocumented internal API reverse-engineered from
  * the openai/codex sources, not a public commitment — its shape or
@@ -77,8 +80,9 @@ export async function read({ route, credentials, http, nowIso }, _route) {
   const fiveHour = fromWindow(rateLimit?.primary_window, now)
   if (!fiveHour) throw new Error('invalid quota response')
   const weekly = fromWindow(rateLimit?.secondary_window, now)
+  const monthly = fromWindow(rateLimit?.monthly_window, now)
 
-  return {
+  const result = {
     ok: true,
     provider: route.provider,
     kind: 'openai-codex',
@@ -89,6 +93,8 @@ export async function read({ route, credentials, http, nowIso }, _route) {
     windows: windowsOf(json, now),
     updatedAt: nowIso(),
   }
+  if (monthly) result.monthly = monthly
+  return result
 }
 
 /** Map one `rate_limit.*_window` entry to the normalized window fragment. */

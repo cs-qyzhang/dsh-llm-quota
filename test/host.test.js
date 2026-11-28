@@ -941,30 +941,6 @@ test('derives MiniMax windows from counts when server percentages are absent', a
   assert.equal(data.fiveHour.resetAt, undefined)
 })
 
-test('falls back to the legacy MiniMax Coding Plan endpoint on business errors', async (t) => {
-  const host = createHarness({
-    providers: {
-      'minimax-cn': {
-        defaultBaseURL: 'https://api.minimaxi.com/anthropic',
-        nativeEnv: ['MINIMAX_CN_API_KEY'],
-      },
-    },
-    keys: { MINIMAX_CN_API_KEY: 'cn-key' },
-  })
-  const calls = mockFetch(t, async (_url, _init, count) => (
-    count === 1
-      ? json({ base_resp: { status_code: 2013, status_msg: 'invalid params' } })
-      : json(MINIMAX_RESPONSE)
-  ))
-
-  const data = await body(await host.request('minimax-cn'))
-  assert.equal(data.ok, true)
-  assert.deepEqual(calls.map((call) => call.url), [
-    'https://api.minimaxi.com/v1/token_plan/remains',
-    'https://api.minimaxi.com/v1/coding_plan/remains',
-  ])
-})
-
 test('reports a missing MiniMax key without calling upstream', async (t) => {
   const host = createHarness({
     providers: {
@@ -1099,7 +1075,6 @@ test('reads only the billing mode that matches the MiMo provider', async (t) => 
       },
     },
     keys: {
-      MIMO_COOKIE: 'serviceToken=secret-token; userId=42',
       XIAOMI_API_KEY: 'sk-inference',
       XIAOMI_TOKEN_PLAN_CN_API_KEY: 'tp-plan',
       XIAOMI_TOKEN_PLAN_SGP_API_KEY: 'tp-plan-sgp',
@@ -1107,32 +1082,22 @@ test('reads only the billing mode that matches the MiMo provider', async (t) => 
   })
   const calls = mockFetch(t, async (url) => {
     const target = String(url)
-    if (target.endsWith('/balance')) {
+    if (target === 'https://api.xiaomimimo.com/v1/platform/balance') {
       return json({
-        code: 0,
-        data: { balance: '12.34', cashBalance: '10.00', giftBalance: '2.34', frozenBalance: '0' },
+        object: 'balance',
+        balance_infos: [{ currency: 'CNY', cash_balance: '10.00', gift_balance: '2.34', frozen_balance: '0', total_available: '12.34' }],
       })
     }
-    if (target.endsWith('/tokenPlan/usage')) {
+    if (target.endsWith('/platform/token_plan')) {
       return json({
-        code: 0,
-        data: {
-          usage: {
-            items: [{ name: 'plan_total_token', used: 25, limit: 100, percent: 0.25 }],
-          },
-          monthUsage: {
-            items: [{ name: 'month_total_token', used: 5, limit: 50, percent: 0.1 }],
-          },
-        },
+        object: 'token_plan',
+        plan_code: 'pro',
+        period: { start_at: '2026-11-01 00:00:00', end_at: '2026-12-01 00:00:00' },
+        quota: { total_credits: 100000, used_credits: 25000, remaining_credits: 75000 },
+        auto_renew: true,
+        claw_enabled: false,
       })
     }
-    if (target.endsWith('/tokenPlan/detail')) {
-      return json({
-        code: 0,
-        data: { planName: 'Lite', currentPeriodEnd: '2026-11-01T00:00:00Z' },
-      })
-    }
-    if (target.endsWith('/userProfile')) return json({ code: 0, data: { idc: 310 } })
     return json({ code: 404 }, 404)
   })
 
@@ -1146,12 +1111,11 @@ test('reads only the billing mode that matches the MiMo provider', async (t) => 
   assert.equal(balance.giftBalance, '2.34')
   assert.equal(balance.plan, undefined)
 
-  assert.deepEqual(calls.map((call) => call.url), [
-    'https://platform.xiaomimimo.com/api/v1/balance',
-    'https://platform.xiaomimimo.com/api/v1/userProfile',
-  ])
+  assert.deepEqual(calls.map((call) => call.url), ['https://api.xiaomimimo.com/v1/platform/balance'])
+  assert.equal(calls[0].init.headers.Authorization, 'Bearer sk-inference')
+  assert.equal(calls[0].init.headers.Cookie, undefined)
 
-  for (const provider of ['xiaomi-token-plan-cn', 'xiaomi-token-plan-sgp']) {
+  for (const [provider, key] of [['xiaomi-token-plan-cn', 'tp-plan'], ['xiaomi-token-plan-sgp', 'tp-plan-sgp']]) {
     const data = await body(await host.request(provider))
     assert.equal(data.ok, true, provider)
     assert.equal(data.kind, 'xiaomi-mimo', provider)
@@ -1160,26 +1124,76 @@ test('reads only the billing mode that matches the MiMo provider', async (t) => 
     assert.equal(data.cashBalance, undefined, provider)
     assert.equal(data.plan.usedPercent, 25, provider)
     assert.equal(data.plan.remainingPercent, 75, provider)
-    assert.equal(data.plan.used, 25, provider)
-    assert.equal(data.plan.limit, 100, provider)
-    assert.equal(data.plan.resetAt, '2026-11-01T00:00:00.000Z', provider)
-    assert.equal(data.plan.month.usedPercent, 10, provider)
-  }
-
-  assert.deepEqual(calls.slice(2).map((call) => call.url), [
-    'https://platform.xiaomimimo.com/api/v1/tokenPlan/usage',
-    'https://platform.xiaomimimo.com/api/v1/tokenPlan/detail',
-    'https://platform.xiaomimimo.com/api/v1/tokenPlan/usage',
-    'https://platform.xiaomimimo.com/api/v1/tokenPlan/detail',
-  ])
-  for (const call of calls) {
-    assert.match(call.url, /^https:\/\/platform\.xiaomimimo\.com\/api\/v1\//)
-    assert.equal(call.init.headers.Cookie, 'serviceToken=secret-token; userId=42')
-    assert.ok(call.init.headers['x-timezone'])
+    assert.equal(data.plan.used, 25000, provider)
+    assert.equal(data.plan.limit, 100000, provider)
+    assert.equal(data.plan.resetAt, '2026-12-01T00:00:00.000Z', provider)
+    assert.equal(data.plan.name, 'pro', provider)
+    assert.equal(data.plan.month, undefined, provider)
+    const call = calls.at(-1)
+    assert.equal(call.url, `https://${provider.replace('xiaomi-', '')}.xiaomimimo.com/v1/platform/token_plan`, provider)
+    assert.equal(call.init.headers.Authorization, `Bearer ${key}`, provider)
+    assert.equal(call.init.headers.Cookie, undefined, provider)
   }
 })
 
-test('reports a missing MiMo console cookie without calling upstream', async (t) => {
+test('reads a MiMo Token Plan override through the API key', async (t) => {
+  const host = createHarness({
+    config: {
+      providers: {
+        'my-plan': { kind: 'xiaomi-mimo', mode: 'plan', apiKeyNames: ['MY_TP_KEY'] },
+        'my-keyless-plan': { kind: 'xiaomi-mimo', mode: 'plan' },
+      },
+    },
+    keys: { MY_TP_KEY: 'tp-override' },
+  })
+  t.after(host.dispose)
+  const calls = mockFetch(t, async (url) => {
+    if (String(url).endsWith('/platform/token_plan')) {
+      return json({ object: 'token_plan', plan_code: 'lite', quota: { total_credits: 1000, remaining_credits: 400 } })
+    }
+    return json({ code: 404 }, 404)
+  })
+
+  const api = await body(await host.request('my-plan'))
+  assert.equal(api.ok, true)
+  assert.equal(api.mode, 'plan')
+  assert.equal(calls[0].url, 'https://token-plan-cn.xiaomimimo.com/v1/platform/token_plan')
+  assert.equal(calls[0].init.headers.Authorization, 'Bearer tp-override')
+  assert.equal(calls[0].init.headers.Cookie, undefined)
+  assert.equal(api.plan.usedPercent, 60)
+  assert.equal(api.plan.remainingPercent, 40)
+  assert.equal(api.plan.used, undefined)
+  assert.equal(api.plan.limit, undefined)
+  assert.equal(api.plan.name, 'lite')
+  assert.equal(api.plan.resetAt, undefined)
+
+  const missing = await body(await host.request('my-keyless-plan'))
+  assert.equal(missing.ok, false)
+  assert.equal(missing.reason, 'missing-credential')
+  assert.equal(calls.length, 1)
+})
+
+test('treats a rejected MiMo Token Plan key as a temporary error', async (t) => {
+  const host = createHarness({
+    providers: {
+      'xiaomi-token-plan-cn': {
+        defaultBaseURL: 'https://token-plan-cn.xiaomimimo.com/v1',
+        nativeEnv: ['XIAOMI_TOKEN_PLAN_CN_API_KEY'],
+      },
+    },
+    keys: { XIAOMI_TOKEN_PLAN_CN_API_KEY: 'tp-revoked' },
+  })
+  t.after(host.dispose)
+  const calls = mockFetch(t, async () => json({ message: 'invalid api key' }, 401))
+
+  const data = await body(await host.request('xiaomi-token-plan-cn'))
+  assert.equal(data.ok, false)
+  assert.equal(data.reason, 'error')
+  assert.match(data.error, /HTTP 401/)
+  assert.equal(calls.length, 1)
+})
+
+test('reports a missing MiMo credential without calling upstream', async (t) => {
   const host = createHarness({
     providers: {
       xiaomi: {
@@ -1187,13 +1201,13 @@ test('reports a missing MiMo console cookie without calling upstream', async (t)
         nativeEnv: ['XIAOMI_API_KEY'],
       },
     },
-    keys: { XIAOMI_API_KEY: 'sk-inference' },
+    keys: {},
   })
   const calls = mockFetch(t, async () => json({}))
 
   const data = await body(await host.request('xiaomi'))
   assert.equal(data.ok, false)
-  assert.equal(data.reason, 'missing-cookie')
+  assert.equal(data.reason, 'missing-credential')
   assert.equal(calls.length, 0)
 })
 
@@ -1205,15 +1219,16 @@ test('reads MiMo pay-as-you-go balance without requesting Token Plan', async (t)
         nativeEnv: ['XIAOMI_API_KEY'],
       },
     },
-    keys: { MIMO_COOKIE: 'userId=42' },
+    keys: { XIAOMI_API_KEY: 'sk-inference' },
   })
   const calls = mockFetch(t, async (url) => {
-    const target = String(url)
-    if (target.endsWith('/balance')) {
-      return json({ code: 0, data: { balance: '8.00', cashBalance: '8.00' } })
+    if (String(url) === 'https://api.xiaomimimo.com/v1/platform/balance') {
+      return json({
+        object: 'balance',
+        balance_infos: [{ currency: 'USD', cash_balance: '8.00', gift_balance: '0.00', frozen_balance: '0.00', total_available: '8.00' }],
+      })
     }
-    if (target.endsWith('/userProfile')) return json({ code: 0, data: { idc: 315 } })
-    return json({ code: 401, message: 'login required' })
+    return json({ code: 401, message: 'login required' }, 401)
   })
 
   const data = await body(await host.request('xiaomi'))
@@ -1222,29 +1237,7 @@ test('reads MiMo pay-as-you-go balance without requesting Token Plan', async (t)
   assert.equal(data.amount, '8.00')
   assert.equal(data.currency, 'USD')
   assert.equal(data.plan, undefined)
-  assert.deepEqual(calls.map((call) => call.url), [
-    'https://platform.xiaomimimo.com/api/v1/balance',
-    'https://platform.xiaomimimo.com/api/v1/userProfile',
-  ])
-})
-
-test('treats a rejected MiMo console cookie as a temporary error', async (t) => {
-  const host = createHarness({
-    providers: {
-      xiaomi: {
-        defaultBaseURL: 'https://api.xiaomimimo.com/v1',
-        nativeEnv: ['XIAOMI_API_KEY'],
-      },
-    },
-    keys: { MIMO_COOKIE: 'serviceToken=expired; userId=42' },
-  })
-  const calls = mockFetch(t, async () => json({ code: 401, message: 'login required' }, 401))
-
-  const data = await body(await host.request('xiaomi'))
-  assert.equal(data.ok, false)
-  assert.equal(data.reason, 'error')
-  assert.match(data.error, /HTTP 401/)
-  assert.equal(calls.length, 2)
+  assert.deepEqual(calls.map((call) => call.url), ['https://api.xiaomimimo.com/v1/platform/balance'])
 })
 
 test('reads the Moonshot pay-as-you-go balance for both regions', async (t) => {
@@ -1321,7 +1314,7 @@ test('reports a missing Moonshot key and rejects invalid payloads', async (t) =>
   assert.match(invalidData.error, /invalid quota response/)
 })
 
-test('reads Qwen Token Plan usage through the console gateway', async (t) => {
+test('mints a Qwen console token from the AccessKey and reads Token Plan usage', async (t) => {
   const host = createHarness({
     providers: {
       'qwen-token-plan-cn': {
@@ -1333,9 +1326,9 @@ test('reads Qwen Token Plan usage through the console gateway', async (t) => {
         nativeEnv: ['QWEN_TOKEN_PLAN_API_KEY'],
       },
     },
-    keys: { QWEN_CONSOLE_TOKEN: 'console-token' },
+    keys: { ALIBABA_CLOUD_ACCESS_KEY_ID: 'LTAI-mint', ALIBABA_CLOUD_ACCESS_KEY_SECRET: 'secret-mint' },
   })
-  const calls = mockFetch(t, async () => json({
+  const usage = {
     data: {
       DataV2: {
         data: {
@@ -1343,7 +1336,12 @@ test('reads Qwen Token Plan usage through the console gateway', async (t) => {
         },
       },
     },
-  }))
+  }
+  const calls = mockFetch(t, async (url, init, n) => (
+    String(url).includes('/modelstudio/cli/generateAccessToken')
+      ? json({ cliAccessToken: `minted-${n}` })
+      : json(usage)
+  ))
 
   const cn = await body(await host.request('qwen-token-plan-cn'))
   assert.equal(cn.ok, true)
@@ -1356,20 +1354,63 @@ test('reads Qwen Token Plan usage through the console gateway', async (t) => {
   assert.equal(singapore.ok, true)
   assert.equal(singapore.plan.remainingPercent, 50)
 
+  assert.equal(calls[0].url, 'https://modelstudio.cn-beijing.aliyuncs.com/modelstudio/cli/generateAccessToken')
   assert.equal(calls[0].init.method, 'POST')
-  assert.equal(calls[0].init.headers.Authorization, 'Bearer console-token')
-  assert.match(calls[0].url, /^https:\/\/bailian-cs\.console\.aliyun\.com\/cli\/api\.json\?/)
-  assert.match(calls[0].url, /action=BroadScopeAspnGateway/)
-  const cnBody = new URLSearchParams(calls[0].init.body)
+  assert.equal(calls[0].init.headers['x-acs-action'], 'GenerateCLIAccessToken')
+  assert.equal(calls[0].init.headers['x-acs-version'], '2026-02-10')
+  assert.match(
+    calls[0].init.headers.Authorization,
+    /^ACS3-HMAC-SHA256 Credential=LTAI-mint,SignedHeaders=host;x-acs-action;x-acs-content-sha256;x-acs-date;x-acs-signature-nonce;x-acs-version,Signature=[0-9a-f]{64}$/,
+  )
+
+  assert.equal(calls[1].init.method, 'POST')
+  assert.equal(calls[1].init.headers.Authorization, 'Bearer minted-1')
+  assert.match(calls[1].url, /^https:\/\/bailian-cs\.console\.aliyun\.com\/cli\/api\.json\?/)
+  assert.match(calls[1].url, /action=BroadScopeAspnGateway/)
+  const cnBody = new URLSearchParams(calls[1].init.body)
   assert.equal(cnBody.get('region'), 'cn-beijing')
   assert.match(cnBody.get('params'), /tokenplan\/personal\/api\/v2\/usage/)
 
-  assert.match(calls[1].url, /^https:\/\/bailian-singapore-cs\.alibabacloud\.com\/cli\/api\.json\?/)
-  assert.match(calls[1].url, /action=IntlBroadScopeAspnGateway/)
-  assert.equal(new URLSearchParams(calls[1].init.body).get('region'), 'ap-southeast-1')
+  assert.equal(calls[2].url, 'https://modelstudio.ap-southeast-1.aliyuncs.com/modelstudio/cli/generateAccessToken')
+  assert.equal(calls[3].init.headers.Authorization, 'Bearer minted-3')
+  assert.match(calls[3].url, /^https:\/\/bailian-singapore-cs\.alibabacloud\.com\/cli\/api\.json\?/)
+  assert.match(calls[3].url, /action=IntlBroadScopeAspnGateway/)
+  assert.equal(new URLSearchParams(calls[3].init.body).get('region'), 'ap-southeast-1')
 })
 
-test('reports a missing Qwen console token without calling upstream', async (t) => {
+test('mints a fresh Qwen console token for every quota read', async (t) => {
+  const host = createHarness({
+    providers: {
+      'qwen-token-plan-cn': {
+        defaultBaseURL: 'https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1',
+        nativeEnv: ['QWEN_TOKEN_PLAN_CN_API_KEY'],
+      },
+    },
+    keys: { ALIBABA_CLOUD_ACCESS_KEY_ID: 'LTAI-fresh', ALIBABA_CLOUD_ACCESS_KEY_SECRET: 'secret-fresh' },
+    config: { queryIntervalSeconds: 0 },
+  })
+  const usage = { data: { DataV2: { data: { data: { per1MonthPercentage: 0.25 } } } } }
+  const calls = mockFetch(t, async (url, init, n) => (
+    String(url).includes('/modelstudio/cli/generateAccessToken')
+      ? json({ cliAccessToken: `minted-${n}` })
+      : json(usage)
+  ))
+
+  const first = await body(await host.request('qwen-token-plan-cn'))
+  assert.equal(first.ok, true)
+  assert.equal(first.plan.remainingPercent, 75)
+
+  const second = await body(await host.request('qwen-token-plan-cn'))
+  assert.equal(second.ok, true)
+  assert.equal(second.plan.remainingPercent, 75)
+
+  assert.equal(calls.length, 4)
+  assert.equal(calls[1].init.headers.Authorization, 'Bearer minted-1')
+  assert.equal(calls[2].url, 'https://modelstudio.cn-beijing.aliyuncs.com/modelstudio/cli/generateAccessToken')
+  assert.equal(calls[3].init.headers.Authorization, 'Bearer minted-3')
+})
+
+test('reports a missing Qwen AccessKey without calling upstream', async (t) => {
   const host = createHarness({
     providers: {
       'qwen-token-plan-cn': {
@@ -1382,8 +1423,25 @@ test('reports a missing Qwen console token without calling upstream', async (t) 
   const calls = mockFetch(t, async () => json({}))
   const data = await body(await host.request('qwen-token-plan-cn'))
   assert.equal(data.ok, false)
-  assert.equal(data.reason, 'missing-console-token')
+  assert.equal(data.reason, 'missing-access-key')
   assert.equal(calls.length, 0)
+})
+
+test('surfaces Qwen console token mint errors', async (t) => {
+  const host = createHarness({
+    providers: {
+      'qwen-token-plan-cn': {
+        defaultBaseURL: 'https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1',
+        nativeEnv: ['QWEN_TOKEN_PLAN_CN_API_KEY'],
+      },
+    },
+    keys: { ALIBABA_CLOUD_ACCESS_KEY_ID: 'LTAI-deny', ALIBABA_CLOUD_ACCESS_KEY_SECRET: 'secret-deny' },
+  })
+  mockFetch(t, async () => json({ Code: 'NoPermission' }, 403))
+  const data = await body(await host.request('qwen-token-plan-cn'))
+  assert.equal(data.ok, false)
+  assert.equal(data.reason, 'error')
+  assert.match(data.error, /HTTP 403/)
 })
 
 test('reads Fireworks month-to-date spend through account discovery', async (t) => {
@@ -1443,18 +1501,22 @@ test('reads Together AI month-to-date usage costs', async (t) => {
     },
     keys: { TOGETHER_API_KEY: 'tg-key' },
   })
-  const calls = mockFetch(t, async () => json({
-    object: 'list',
-    currency: 'USD',
-    data: [{ date: '2026-10-01', line_items: [{ cost: '0.25' }, { cost: '0.75' }] }],
-  }))
+  const calls = mockFetch(t, async (url) => (String(url).endsWith('/v3/whoami')
+    ? json({ type: 'project_api_key', organization: { id: 'org-42' } })
+    : json({
+      object: 'list',
+      currency: 'USD',
+      data: [{ date: '2026-10-01', line_items: [{ cost: '0.25' }, { cost: '0.75' }] }],
+      next_cursor: null,
+    })))
 
   const data = await body(await host.request('together'))
   assert.equal(data.ok, true)
   assert.equal(data.kind, 'together')
   assert.equal(data.usedAmount, '1')
-  assert.match(calls[0].url, /^https:\/\/api\.together\.ai\/v1\/billing\/usage\?month=\d{4}-\d{2}$/)
-  assert.equal(calls[0].init.headers.Authorization, 'Bearer tg-key')
+  assert.equal(calls[0].url, 'https://api.together.ai/v3/whoami')
+  assert.match(calls[1].url, /^https:\/\/api\.together\.ai\/v1\/billing\/usage\?month=\d{4}-\d{2}&organization_id=org-42$/)
+  assert.equal(calls[1].init.headers.Authorization, 'Bearer tg-key')
 })
 
 test('reports missing keys for the usage adapters without calling upstream', async (t) => {

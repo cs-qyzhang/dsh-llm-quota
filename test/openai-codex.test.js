@@ -37,7 +37,7 @@ function mockFetch(payload, init = {}) {
   return calls
 }
 
-test('happy path maps primary/secondary windows and sends ChatGPT-Account-Id', async () => {
+test('happy path maps primary/secondary/monthly windows and sends ChatGPT-Account-Id', async () => {
   const calls = mockFetch({
     account_id: 'acc_123',
     user_id: 'user_123',
@@ -54,6 +54,11 @@ test('happy path maps primary/secondary windows and sends ChatGPT-Account-Id', a
         limit_window_seconds: 604800,
         reset_after_seconds: 259200,
         reset_at: '2026-11-01T00:00:00Z',
+      },
+      monthly_window: {
+        used_percent: 12.4,
+        limit_window_seconds: 2592000,
+        reset_at: 1796083200,
       },
     },
     rate_limit_reset_credits: { available_count: 2 },
@@ -74,6 +79,10 @@ test('happy path maps primary/secondary windows and sends ChatGPT-Account-Id', a
   assert.equal(result.weekly.remainingPercent, 38)
   assert.equal(result.weekly.usedPercent + result.weekly.remainingPercent, 100)
   assert.equal(result.weekly.resetAt, '2026-11-01T00:00:00.000Z')
+  assert.equal(result.monthly.usedPercent, 12)
+  assert.equal(result.monthly.remainingPercent, 88)
+  assert.equal(result.monthly.usedPercent + result.monthly.remainingPercent, 100)
+  assert.equal(result.monthly.resetAt, '2026-12-01T00:00:00.000Z')
   assert.equal(result.resetCredits, 2)
   assert.equal(result.windows.length, 1)
   assert.equal(result.windows[0].label, 'heavy-user')
@@ -107,6 +116,39 @@ test('derives resetAt from reset_after_seconds when reset_at is missing', async 
   assert.ok(resetMs >= before + 3600 * 1000)
   assert.ok(resetMs <= after + 3600 * 1000)
   assert.equal(result.weekly.resetAt, '2026-11-01T00:00:00.000Z')
+})
+
+test('omits the monthly window when monthly_window is missing', async () => {
+  mockFetch({
+    plan_type: 'plus',
+    rate_limit: {
+      primary_window: { used_percent: 30, reset_at: '2026-10-27T12:00:00Z' },
+      secondary_window: { used_percent: 62, reset_at: '2026-11-01T00:00:00Z' },
+    },
+  })
+
+  const result = await read(createCtx(CREDENTIALS), ROUTE)
+
+  assert.equal(result.ok, true)
+  assert.equal(result.fiveHour.usedPercent, 30)
+  assert.equal(result.weekly.usedPercent, 62)
+  assert.equal(result.monthly, undefined)
+})
+
+test('omits the monthly window when monthly_window has no used_percent', async () => {
+  mockFetch({
+    plan_type: 'plus',
+    rate_limit: {
+      primary_window: { used_percent: 30, reset_at: '2026-10-27T12:00:00Z' },
+      secondary_window: { used_percent: 62, reset_at: '2026-11-01T00:00:00Z' },
+      monthly_window: { limit_window_seconds: 2592000, reset_at: 1796083200 },
+    },
+  })
+
+  const result = await read(createCtx(CREDENTIALS), ROUTE)
+
+  assert.equal(result.ok, true)
+  assert.equal(result.monthly, undefined)
 })
 
 test('missing OAuth token returns unavailable without calling fetch', async () => {

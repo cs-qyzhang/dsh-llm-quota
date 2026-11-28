@@ -12,19 +12,19 @@
 | Fireworks AI | `fireworks` | `fireworks` | `FIREWORKS_API_KEY` | `/v1/accounts` + `/v1/accounts/{id}/billing/summary` |
 | GLM Coding Plan | `zai`、`zai-coding-cn` | `glm` | 实时 `apiKeyEnv` / `nativeAuth.env` | `api.z.ai` / `open.bigmodel.cn` 的配额接口 |
 | Kimi For Coding | `kimi-coding` | `kimi` | `KIMI_API_KEY` 或 profile 的 `apiKeyEnv` | `api.kimi.com/coding/v1/usages` |
-| MiniMax Coding Plan | `minimax`、`minimax-cn` | `minimax` | `MINIMAX_API_KEY` / `MINIMAX_CN_API_KEY` | `/v1/token_plan/remains`（旧端点 `/v1/coding_plan/remains`） |
+| MiniMax M Plan | `minimax`、`minimax-cn` | `minimax` | `MINIMAX_API_KEY` / `MINIMAX_CN_API_KEY` | `/v1/token_plan/remains` |
 | Moonshot 开放平台 | `moonshotai`、`moonshotai-cn` | `moonshot` | `MOONSHOT_API_KEY` | `/v1/users/me/balance` |
-| OpenRouter | `openrouter` | `openrouter` | `OPENROUTER_API_KEY` | `/api/v1/credits` |
-| Together AI | `together` | `together` | `TOGETHER_API_KEY` | `/v1/billing/usage` |
+| OpenRouter | `openrouter` | `openrouter` | `OPENROUTER_MANAGEMENT_KEY`（回退 `OPENROUTER_API_KEY`） | `/api/v1/credits`（回退 `/api/v1/key`） |
+| Together AI | `together` | `together` | `TOGETHER_API_KEY` | `/v3/whoami` + `/v1/billing/usage` |
 | Vercel AI Gateway | 指向 `ai-gateway.vercel.sh` 的路由 | `vercel-gateway` | `AI_GATEWAY_API_KEY` | `/v1/credits` |
 | xAI | `xai` | `xai` | `XAI_MANAGEMENT_KEY`（Management Key） | `management-api.x.ai` 的账单接口 |
-| Qwen Token Plan | `qwen-token-plan*` | `qwen` | `QWEN_CONSOLE_TOKEN` / `BAILIAN_CONSOLE_TOKEN` | 阿里云百炼控制台网关 |
-| Xiaomi MiMo | `xiaomi`、`xiaomi-token-plan-*` | `xiaomi-mimo` | `MIMO_COOKIE` / `XIAOMI_MIMO_COOKIE` | `platform.xiaomimimo.com/api/v1` |
+| Qwen Token Plan | `qwen-token-plan*` | `qwen` | `ALIBABA_CLOUD_ACCESS_KEY_ID` + `ALIBABA_CLOUD_ACCESS_KEY_SECRET`（阿里云 AccessKey） | ModelStudio `GenerateCLIAccessToken` + 阿里云百炼控制台网关 |
+| Xiaomi MiMo | `xiaomi`、`xiaomi-token-plan-*` | `xiaomi-mimo` | `XIAOMI_API_KEY`（按量余额）/ Token Plan Key | `api.xiaomimimo.com/v1/platform/balance`、`token-plan-*.xiaomimimo.com/v1/platform/token_plan` |
 | Radius | `radius` | `radius` | `RADIUS_API_KEY` | `/v1/organizations` + `/v1/organizations/{id}/billing` |
 | Hugging Face | `huggingface` | `huggingface` | `HF_TOKEN` / `HUGGINGFACE_TOKEN` | `huggingface.co/api/settings/billing/usage-v2` |
-| OpenCode Go | `opencode-go` | `opencode-go` | `OPENCODE_GO_API_KEY` / `OPENCODE_API_KEY` | `opencode.ai/zen/go/v1/usage` |
+| OpenCode Go | `opencode-go` | `opencode-go` | `OPENCODE_GO_API_KEY` / `OPENCODE_API_KEY` | `opencode.ai/inference/go/v1/usage` |
 | GitHub Copilot | `github-copilot` | `github-copilot` | `COPILOT_GITHUB_TOKEN` / `GITHUB_TOKEN` | `api.github.com/copilot_internal/user` |
-| Anthropic | `anthropic` | `anthropic` | `ANTHROPIC_ADMIN_KEY`（Admin Key） | `/v1/organizations/cost_report` |
+| Anthropic | `anthropic` | `anthropic` | `ANTHROPIC_ADMIN_KEY`（Admin Key） | `/v1/organizations/analytics/cost` |
 | OpenAI | `openai` | `openai` | `OPENAI_ADMIN_KEY`（Admin Key） | `/v1/organization/costs` |
 | Cloudflare Workers AI / AI Gateway | 指向 `api.cloudflare.com` / `gateway.ai.cloudflare.com` / `*.workers.dev` 的路由 | `cloudflare` | `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` | `/client/v4/accounts/{id}/ai-gateway/billing/*` |
 | OpenAI Codex | `openai-codex` | `openai-codex` | `OPENAI_CODEX_TOKEN` + `OPENAI_CODEX_ACCOUNT_ID` | `chatgpt.com/backend-api/wham/usage` |
@@ -50,25 +50,27 @@ Baseten、Fireworks AI、Together AI 官方没有余额接口，插件显示的�
 | `api.kimi.com` | `kimi` | `https://api.kimi.com/coding/v1/usages` |
 | `api.minimax.io` | `minimax` | `https://api.minimax.io/v1/token_plan/remains` |
 | `api.minimaxi.com` | `minimax` | `https://api.minimaxi.com/v1/token_plan/remains` |
+| `api.minimax.cn` | `minimax` | `https://api.minimax.cn/v1/token_plan/remains` |
+| `www.minimaxi.com` | `minimax` | `https://www.minimaxi.com/v1/token_plan/remains` |
 | `api.moonshot.cn` | `moonshot` | `https://api.moonshot.cn/v1/users/me/balance` |
 | `api.moonshot.ai` | `moonshot` | `https://api.moonshot.ai/v1/users/me/balance` |
 | `openrouter.ai` | `openrouter` | `https://openrouter.ai/api/v1/credits` |
 | `ai-gateway.vercel.sh` | `vercel-gateway` | `https://ai-gateway.vercel.sh/v1/credits` |
 | `inference.baseten.co` | `baseten` | `https://api.baseten.co/v1/billing/usage_summary` |
 | `api.fireworks.ai` | `fireworks` | `https://api.fireworks.ai/v1`（基地址，适配器补全路径） |
-| `api.together.ai` | `together` | `https://api.together.ai/v1/billing/usage` |
+| `api.together.ai` | `together` | `https://api.together.ai/v1/billing/usage`（组织 id 经 `/v3/whoami` 发现） |
 | `api.x.ai`、`management-api.x.ai` | `xai` | `https://management-api.x.ai`（基地址，走 Management Key） |
 | `radius.pi.dev` | `radius` | `https://radius.pi.dev`（基地址，适配器补全组织与账单路径） |
 | `router.huggingface.co` | `huggingface` | `https://huggingface.co/api/settings/billing/usage-v2` |
 | `api.individual.githubcopilot.com`、`api.business.githubcopilot.com`、`api.enterprise.githubcopilot.com` | `github-copilot` | `https://api.github.com/copilot_internal/user` |
-| `api.anthropic.com` | `anthropic` | `https://api.anthropic.com/v1/organizations/cost_report` |
+| `api.anthropic.com` | `anthropic` | `https://api.anthropic.com/v1/organizations/analytics/cost` |
 | `api.openai.com` | `openai` | `https://api.openai.com/v1/organization/costs` |
 
 因此，DSH 默认的 `zai-coding-cn` 会走 `open.bigmodel.cn`，而 `zai` 会走 `api.z.ai`。如果用户显式修改 `baseURL`，插件跟随修改后的已知主机，不复用旧端点缓存。
 
-少数适配器不靠静态主机映射，而是在自己的 Provider 模块中实现可异步的 `route(context)`，按实时目录、profile 和 URL 匹配：`opencode-go` 只认 `opencode.ai` 下的 `/zen/go` 路径（纯 `/zen` 是 Zen 预付费产品，不解析），`openai-codex` 只认 `chatgpt.com` 下含 `/backend-api` 的路径，`cloudflare` 认 `api.cloudflare.com` / `gateway.ai.cloudflare.com` / `*.workers.dev`（账户 ID 是按凭证的，静态映射表达不了），`github-copilot` 也接受任意 `*.githubcopilot.com` 主机。部分模块内部的 `routeFor()` 只是该 Provider 的私有辅助函数，不是通用注册契约，新增供应商不应向 `resolve.js` 添加品牌分支。
+少数适配器不靠静态主机映射，而是在自己的 Provider 模块中实现可异步的 `route(context)`，按实时目录、profile 和 URL 匹配：`opencode-go` 只认 `opencode.ai` 下的 `/inference/go` 路径（纯 `/inference` 不解析），`openai-codex` 只认 `chatgpt.com` 下含 `/backend-api` 的路径，`cloudflare` 认 `api.cloudflare.com` / `gateway.ai.cloudflare.com` / `*.workers.dev`（账户 ID 是按凭证的，静态映射表达不了），`github-copilot` 也接受任意 `*.githubcopilot.com` 主机。部分模块内部的 `routeFor()` 只是该 Provider 的私有辅助函数，不是通用注册契约，新增供应商不应向 `resolve.js` 添加品牌分支。
 
-小米 MiMo 的主机（`api.xiaomimimo.com` 与 `token-plan-*.xiaomimimo.com`）不映射到推理 Key 的额度接口，而是统一走控制台 Cookie 适配器 `xiaomi-mimo`；阿里云百炼 Token Plan 的主机（`token-plan.*.maas.aliyuncs.com`）同样不能用推理 Key 查额度，改走控制台网关适配器 `qwen`。两者的细节见后文。
+小米 MiMo 的主机（`api.xiaomimimo.com` 与 `token-plan-*.xiaomimimo.com`）统一走专用适配器 `xiaomi-mimo`：按量余额用推理 Key 读账务 OpenAPI，Token Plan 额度用 provider 自己的 Key 调 Token Plan API；阿里云百炼 Token Plan 的主机（`token-plan.*.maas.aliyuncs.com`）不能用推理 Key 查额度，改走控制台网关适配器 `qwen`。两者的细节见后文。
 
 OAuth-only 路由按 provider 区分处理。MiMo、Qwen、xAI、Anthropic、OpenAI、GitHub Copilot、OpenAI Codex、OpenCode Go、Cloudflare 和 DeepSeek 的专用 `route()` 默认在 OAuth-only gate 之前尝试，以使用各自控制台或专用凭证；该行为由 `allowSpecialBeforeOAuth` 控制，可显式关闭。专用路由仍要求 DSH 中存在激活的目录和可用 profile，凭证缺失时返回适配器定义的缺失凭证原因。其余 OAuth-only 路由、未知代理、自托管地址和未激活 provider 均返回 `unsupported`，不向上游发送凭证。自定义代理可通过 `config.providers` 显式声明额度端点和凭证引用；显式覆盖在该 gate 之前处理。
 
@@ -175,37 +177,39 @@ Authorization: Bearer <实时凭证引用对应的 Key>
 {
   "usages": {
     "limit_5h": { "used_ratio": 0.9309, "reset_time": "2026-10-24T11:30:21Z" },
-    "limit_7d": { "used_ratio": 0.6607, "reset_time": "2026-10-30T02:30:22Z" }
-  },
-  "usage": { "limit": "100", "used": "66", "remaining": "34", "resetTime": "2026-10-30T02:30:22Z" },
-  "limits": [
-    {
-      "window": { "duration": 300, "timeUnit": "TIME_UNIT_MINUTE" },
-      "detail": { "limit": "100", "used": "93", "remaining": "7", "resetTime": "2026-10-24T11:30:22Z" }
-    }
-  ]
+    "limit_7d": { "used_ratio": 0.6607, "reset_time": "2026-10-30T02:30:22Z" },
+    "limit_month_total": { "used_ratio": 0.21, "reset_time": "2026-12-01T00:00:00Z" }
+  }
 }
 ```
 
-解析优先级：
+`usages` 按套餐按需携带窗口：
 
-1. `usages.limit_5h` / `usages.limit_7d` 的 `used_ratio`（0–1）与 `reset_time`。
-2. 缺少时，用 `limits` 中 `window.duration === 300` 的 `detail` 计算 5 小时额度。
-3. 缺少周额度时，用 `usage` 的 `limit` / `remaining` / `resetTime` 计算。
+| 字段 | 含义 |
+| --- | --- |
+| `limit_5h` | 5 小时滚动窗口 |
+| `limit_7d` | 周窗口；新套餐没有该条目 |
+| `limit_month_total` | 月总额度 |
+| `limit_month_code` | 月度 code 份额拆分，插件不展示 |
+| `used_ratio` | 已用比例（0–1，可能为小数字符串） |
+| `reset_time` | 窗口重置时间，ISO 8601 |
+
+解析：`usages` 各窗口直接按 `used_ratio` 映射为 5 小时 / 周 / 月额度行；`usages` 无任何窗口时按临时失败处理。
 
 注意：
 
-- 新套餐可能没有周额度；此时只显示 5 小时。
-- `booster_wallet` 是加油包信息，当前版本不展示。
+- 新套餐没有周额度，面板只显示 5 小时与月额度行。
+- `boosterWallet` 是加油包余额钱包，当前版本不展示。
 - 这是 Kimi For Coding 的接口，不是 Moonshot 开放平台的 `/v1/users/me/balance`。后者只适合按量计费的 Moonshot API Key。
 
-## MiniMax Coding Plan / M Plan
+## MiniMax M Plan
 
-DSH 的 `minimax` 与 `minimax-cn` 使用订阅 Key（`MINIMAX_API_KEY` / `MINIMAX_CN_API_KEY`），额度按「prompt 次数」计算，分为动态 5 小时窗口与周窗口：
+DSH 的 `minimax` 与 `minimax-cn` 使用订阅 Key（`MINIMAX_API_KEY` / `MINIMAX_CN_API_KEY`），额度按「prompt 次数」计算，分为动态 5 小时窗口与周窗口；M Plan（Go / Explore / Build）没有月度额度窗口。官方推理基地址为 `api.minimax.cn/anthropic`（国际 `api.minimax.io/anthropic`），额度端点固定为 `/v1/token_plan/remains`：
 
 ```http
 GET https://api.minimax.io/v1/token_plan/remains
 GET https://api.minimaxi.com/v1/token_plan/remains
+GET https://api.minimax.cn/v1/token_plan/remains
 Authorization: Bearer <实时凭证引用对应的 Key>
 ```
 
@@ -247,8 +251,7 @@ Authorization: Bearer <实时凭证引用对应的 Key>
 
 - 已用比例 = `100 - remaining`；没有百分比字段时回退到 `(total - remaining) / total` 计算，不能把 `current_interval_usage_count` 当作已用次数。
 - `model_remains` 的第一条有效条目是账号的规范额度状态，后续条目是视频等细分模型桶；插件只读取第一条能解析出窗口的条目。
-- 新 M Plan 使用 `/v1/token_plan/remains`，旧 Coding Plan 使用 `/v1/coding_plan/remains`；两个端点响应结构相同。同一个 Key 不一定被两者都接受，插件在业务错误时自动尝试同一主机下的另一个端点。自定义 `config.providers` 的 `endpoint` 不在上述两个路径时不做回退。
-- `base_resp.status_code` 非 0 按业务错误处理；`missing-credential` 是终态，客户端显示「未配置 API Key」。
+- `base_resp.status_code` 非 0 的业务错误按临时失败处理；`missing-credential` 是终态，客户端显示「未配置 API Key」。
 
 ## Moonshot 开放平台（按量余额）
 
@@ -282,11 +285,11 @@ Authorization: Bearer <实时 MOONSHOT_API_KEY>
 
 ## OpenRouter（按量余额）
 
-DSH 的 `openrouter` 路由默认使用 `OPENROUTER_API_KEY` 与 `https://openrouter.ai/api/v1`：
+DSH 的 `openrouter` 路由默认使用 `https://openrouter.ai/api/v1`。`/api/v1/credits` 只接受 Management API Key（openrouter.ai → Settings → Management Keys 创建，与推理 Key 同为 `sk-or-v1-` 格式），凭证解析顺序为 `OPENROUTER_MANAGEMENT_KEY` / `OPENROUTER_MANAGEMENT_API_KEY` → `OPENROUTER_API_KEY`：
 
 ```http
 GET https://openrouter.ai/api/v1/credits
-Authorization: Bearer <实时凭证引用对应的 Key>
+Authorization: Bearer <Management Key 或推理 Key>
 ```
 
 返回（字段有裁剪）：
@@ -311,7 +314,7 @@ Authorization: Bearer <实时凭证引用对应的 Key>
 
 - 剩余额度 = `total_credits - total_usage`，最小为 0；币种固定为 USD。
 - `total_credits` 缺失时按临时失败处理；`total_usage` 缺失按 0 处理。
-- 该接口返回账户级额度，不是单个 Key 的消费上限；单 Key 的 `limit` / `limit_remaining` 在 `/api/v1/key`，当前版本不展示。
+- 普通推理 Key 查询 `/credits` 返回 401/403，插件自动回退 `GET /api/v1/key`：剩余额度取 `data.limit_remaining`，缺失时取 `effective_budget.remaining_usd` 或 `budgets[].remaining_usd`，`total_credits` / `total_usage` 对应 Key 的 `limit` 与已用差值。回退口径是单个 Key 的限额，不是账户级额度。
 
 ## Vercel AI Gateway（按量余额）
 
@@ -327,7 +330,8 @@ Authorization: Bearer <实时凭证引用对应的 AI Gateway API Key>
 ```json
 {
   "balance": "95.50",
-  "total_used": "4.50"
+  "total_used": "4.50",
+  "token_pass": { "remaining": "12.34", "resets_at": "2026-12-01T00:00:00.000Z" }
 }
 ```
 
@@ -335,13 +339,17 @@ Authorization: Bearer <实时凭证引用对应的 AI Gateway API Key>
 
 | 字段 | 含义 |
 | --- | --- |
-| `balance` | API Key 所属团队的剩余 AI Gateway Credits，单位 USD |
+| `balance` | API Key 所属团队的剩余 AI Gateway Credits，单位 USD，不含 Token Pass 额度 |
 | `total_used` | 团队累计消耗，单位 USD |
+| `token_pass` | Token Pass 订阅额度；无生效订阅为 `null` |
+| `token_pass.remaining` | Token Pass 剩余（USD），用尽为 `"0"`，暂时不可读为 `null` |
+| `token_pass.resets_at` | Token Pass 重置时间，ISO 8601 |
 
 注意：
 
 - 额度属于 API Key 所属团队，不需要额外传 team id。
 - `balance` 缺失时按临时失败处理；`total_used` 缺失时不显示「已使用」。
+- `token_pass` 存在时面板另显示一行「Token Pass 剩余」与重置时间；缺失或为 `null` 时不显示该行。
 - Vercel 部署也可以使用 OIDC token，但本插件只读取 DSH 凭据库中的 API Key，不读取 `VERCEL_OIDC_TOKEN`。
 
 ## Baseten（本月已用）
@@ -415,10 +423,15 @@ Authorization: Bearer <实时 FIREWORKS_API_KEY>
 
 ## Together AI（本月已用）
 
-Together 通过月度用量接口报告费用行项目：
+Together 通过月度用量接口报告费用行项目。插件先从 `GET /v3/whoami` 发现 `organization.id`（可在 `config.providers` 用 `organizationId` 显式覆盖），随用量请求携带：
 
 ```http
-GET https://api.together.ai/v1/billing/usage?month=<YYYY-MM>
+GET https://api.together.ai/v3/whoami
+Authorization: Bearer <实时 TOGETHER_API_KEY>
+```
+
+```http
+GET https://api.together.ai/v1/billing/usage?month=<YYYY-MM>&organization_id=<org-id>
 Authorization: Bearer <实时 TOGETHER_API_KEY>
 ```
 
@@ -440,8 +453,8 @@ Authorization: Bearer <实时 TOGETHER_API_KEY>
 }
 ```
 
-- `data[].line_items[].cost` 求和作为「本月已用」，币种取 `currency`（缺省按 USD）。
-- `month` 缺省为当月；插件显式传当前 UTC 自然月。
+- `data[].line_items[].cost` 求和作为「本月已用」，币种取 `currency`（缺省按 USD）；响应带 `next_cursor` 时跟随 `after` 参数分页并跨页累加，游标重复或超过 100 页按临时失败处理。
+- `month` 缺省为当月；插件显式传当前 UTC 自然月。`organization_id` 目前可选、GA 后必填，插件经 `whoami` 发现后随请求携带。
 - 该接口为 beta，按组织开通；未开通的账号返回 404，按临时失败处理。
 
 ## xAI（预付余额）
@@ -494,20 +507,59 @@ Authorization: Bearer <Management Key>
 
 ## 阿里云百炼 Qwen Token Plan
 
-DSH 的 `qwen-token-plan`、`qwen-token-plan-cn`、`qwen-token-plan-individual` 使用 Token Plan 专属推理 Key（`sk-sp-*`）。该 Key 只能调用模型，不能查询套餐额度；额度必须通过控制台网关读取。插件复用官方 Model Studio CLI 的控制台 API，因此需要额外的**控制台 access token**，而不是推理 Key。
+DSH 的 `qwen-token-plan`、`qwen-token-plan-cn`、`qwen-token-plan-individual` 使用 Token Plan 专属推理 Key（`sk-sp-*`）。该 Key 只能调用模型，不能查询套餐额度；额度必须通过控制台网关读取，请求需要**控制台访问令牌**。插件用**阿里云 AccessKey（AK/SK）**通过 ModelStudio OpenAPI `GenerateCLIAccessToken` 自动签发该令牌，因此配置的是长期有效的 AccessKey，而不是推理 Key。
 
-获取方式：
+配置步骤：
 
-1. 安装并登录官方 CLI：`bl auth login --console`。
-2. 从 `~/.bailian/config.json` 复制 `access_token`，推荐直接在插件配置页的「Qwen 控制台 Access Token」中保存；也可以写入 DSH 凭据库的 `QWEN_CONSOLE_TOKEN`（也兼容 `BAILIAN_CONSOLE_TOKEN`）。
+**1. 创建 RAM 用户与 AccessKey**
+
+在 [RAM 控制台](https://ram.console.aliyun.com/users)的**权限管理 → 用户**页面创建新 RAM 用户，并为其创建一对 AccessKey（ID 以 `LTAI` 开头）。插件用它签发控制台访问令牌，不使用推理 Key。
+
+**2. 创建并授予 `modelstudio-GenerateCLIAccessToken` 策略**
+
+该 action 不在系统只读策略的授权范围内，需为该 RAM 用户新建自定义策略：
+
+1. 在**权限管理 → 权限策略**页面新建权限策略，名称填 `modelstudio-GenerateCLIAccessToken`，在脚本编辑中输入：
+
+```json
+{
+  "Version": "1",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "modelstudio:GenerateCLIAccessToken",
+      "Resource": "*"
+    }
+  ]
+}
+```
+
+2. 在**权限管理 → 授权**页面为该 RAM 用户新增 `modelstudio-GenerateCLIAccessToken` 授权。
+
+**3. 在百炼控制台授予使用权限**
+
+用主账号登录[百炼控制台·账号管理](https://bailian.console.aliyun.com/?tab=globalset#/user_management/user_management)：
+
+1. 点击**添加用户**，选中刚才创建的 RAM 用户。
+2. 点击该用户的**权限管理**，勾选**模型用量&免费额度-操作**和**智能体-操作**两项并保存。
+
+**4. 在插件中保存 AccessKey**
+
+推荐直接在插件配置页的「阿里云 AccessKey ID / Secret」中保存；也可以写入 DSH 凭据库的 `ALIBABA_CLOUD_ACCESS_KEY_ID` / `ALIBABA_CLOUD_ACCESS_KEY_SECRET`。使用临时 STS 凭证时，安全令牌从 `ALIBABA_CLOUD_SECURITY_TOKEN` 读取。
 
 ```yaml
 refs:
   QWEN_TOKEN_PLAN_CN_API_KEY: sk-sp-...
-  QWEN_CONSOLE_TOKEN: "..."
+  ALIBABA_CLOUD_ACCESS_KEY_ID: LTAI...
+  ALIBABA_CLOUD_ACCESS_KEY_SECRET: "..."
 ```
 
-> 控制台 token 的权限高于推理 Key，请只在可信机器上保存。
+> AccessKey 可签发控制台访问令牌，请只在可信机器上保存。
+
+签发与读取流程：
+
+1. `POST https://modelstudio.<region>.aliyuncs.com/modelstudio/cli/generateAccessToken`（action `GenerateCLIAccessToken`，version `2026-02-10`，`ACS3-HMAC-SHA256` 签名）返回 `cliAccessToken`，即控制台访问令牌。签发主机按 region 选择：`cn-beijing` 用 `modelstudio.cn-beijing.aliyuncs.com`，`ap-southeast-1` 用 `modelstudio.ap-southeast-1.aliyuncs.com`。
+2. 令牌为短期会话凭证，每次读取额度前现签现用。
 
 插件按推理主机选择控制台网关：
 
@@ -520,7 +572,7 @@ refs:
 
 ```http
 POST https://bailian-cs.console.aliyun.com/cli/api.json?action=BroadScopeAspnGateway&product=sfm_bailian&api=...
-Authorization: Bearer <控制台 access token>
+Authorization: Bearer <签发的控制台访问令牌>
 Content-Type: application/x-www-form-urlencoded
 ```
 
@@ -544,20 +596,18 @@ Content-Type: application/x-www-form-urlencoded
 - `per1MonthPercentage` 是 0–1 的**已用**比例，剩余 = `100 - 已用`。
 - `per1MonthResetTime` 是毫秒时间戳；为 0 或缺省时不显示重置时间。
 - 状态行显示「套餐剩 X%」，展开面板显示月度额度与重置时间。
-- 控制台 token 缺失时返回 `missing-console-token`，客户端显示「未配置 Qwen 控制台 Token」。
-- 国内账号使用新加坡套餐时，可在 `config.providers` 显式覆盖 `endpoint` 指向 `https://modelstudio-cs.console.aliyun.com/cli/api.json?action=IntlBroadScopeAspnGateway&product=sfm_bailian&api=...`，并设置 `keyNames: [QWEN_CONSOLE_TOKEN]`。
+- AccessKey ID 或 Secret 任一缺失时返回 `missing-access-key`，客户端显示「未配置阿里云 AccessKey」。
+- 国内账号使用新加坡套餐时，可在 `config.providers` 显式覆盖 `endpoint` 指向 `https://modelstudio-cs.console.aliyun.com/cli/api.json?action=IntlBroadScopeAspnGateway&product=sfm_bailian&api=...`，并设置 `keyNames: [ALIBABA_CLOUD_ACCESS_KEY_ID]`。
 
 ## Xiaomi MiMo 开放平台（按量余额 / Token Plan）
 
-MiMo 的按量计费与 Token Plan 是两套独立产品，对应不同的 DSH provider：`xiaomi`（推理主机 `api.xiaomimimo.com`）和 `xiaomi-token-plan-*`（推理主机 `token-plan-*.xiaomimimo.com`）。余额和 Token Plan 额度只有控制台接口，推理 Key（`sk-*`）和 Token Plan Key（`tp-*` / `ttp-*`）都不能查询。插件因此读取**控制台 Cookie**，凭据引用默认为 `MIMO_COOKIE`，也兼容 `XIAOMI_MIMO_COOKIE`。
+MiMo 的按量计费与 Token Plan 是两套独立产品，对应不同的 DSH provider：`xiaomi`（推理主机 `api.xiaomimimo.com`）和 `xiaomi-token-plan-*`（推理主机 `token-plan-*.xiaomimimo.com`）。Token Plan 额度由官方 Token Plan API 提供，直接用该 provider 的 Key（`tp-*` / `ttp-*`）查询；按量余额走账务查询 OpenAPI（`api.xiaomimimo.com/v1/platform/balance`），直接用推理 Key（`sk-*`）查询。
 
 插件按 provider 类型选择数据源：按量计费只读取余额，Token Plan 只读取套餐额度，不会把两套数据混在一起显示。
 
-获取方式：登录 `platform.xiaomimimo.com`，打开开发者工具 → Network，找到任意 `/api/v1/` 请求，复制完整的 `Cookie` 请求头（至少包含 `serviceToken` 与 `userId`），写入 DSH 凭据库。Cookie 过期后重新复制。
-
 ### 配置步骤
 
-MiMo 需要两份互不替代的凭证：推理 Key（`sk-*`）用于实际调用模型，额度 Cookie 用于读取余额与 Token Plan。
+按量余额的推理 Key（`sk-*`）同时用于调用模型与读取余额；Token Plan 的额度用推理 Key（`tp-*` / `ttp-*`）查询。两者都不需要额外凭证。
 
 **1. 模型路由**
 
@@ -577,23 +627,9 @@ MiMo 需要两份互不替代的凭证：推理 Key（`sk-*`）用于实际调�
 
 只用按量接口时只保留 `xiaomi`；Token Plan 路由按需添加，Key 使用 `tp-*` / `ttp-*`。插件根据推理主机自动区分：`api.xiaomimimo.com` 只显示余额，`token-plan-*.xiaomimimo.com` 只显示套餐额度。
 
-**2. 额度 Cookie**
+**2. 不需要给 llm-quota 增加配置**
 
-推荐在 Web 侧边栏 **Plugins → Installed plugins → 模型额度** 的「供应商额外凭证」中填写 Cookie；也可以手动编辑 `$DSH_HOME/.credentials.yaml`，在 `refs` 段追加一行（保留已有的 `records` 与其他 refs 不动）：
-
-```yaml
-refs:
-  XIAOMI_API_KEY: sk-...
-  MIMO_COOKIE: "serviceToken=...; userId=..."
-```
-
-- 键名默认 `MIMO_COOKIE`，也兼容 `XIAOMI_MIMO_COOKIE`。
-- 值必须加引号，因为 Cookie 包含空格和分号。
-- 也可以不改文件，改用环境变量 `MIMO_COOKIE`。
-
-**3. 不需要给 llm-quota 增加配置**
-
-只要推理 `baseURL` 的主机属于 `*.xiaomimimo.com`，插件会自动走控制台 Cookie 适配器并推断计费类型。只有想换 Cookie 凭据名、走代理或自定义 provider 名时才需要显式覆盖。
+只要推理 `baseURL` 的主机属于 `*.xiaomimimo.com`，插件会自动识别并推断计费类型：`api.xiaomimimo.com` 用推理 Key 读余额，`token-plan-*.xiaomimimo.com` 用该 provider 的 Key 调用同主机的 Token Plan API。只有走代理、换凭据名或自定义 provider 名时才需要显式覆盖。
 
 推荐在 **Plugins → Installed plugins → 模型额度 → 插件配置 → 自定义供应商覆盖（JSON）** 中编辑，保存后立即生效。UI 中填写 `providers` 映射本身，不需要再包一层 `providers` 键，例如：
 
@@ -602,8 +638,12 @@ refs:
   "xiaomi": {
     "kind": "xiaomi-mimo",
     "mode": "balance",
-    "endpoint": "https://platform.xiaomimimo.com/api/v1",
-    "keyNames": ["MY_MIMO_COOKIE"]
+    "apiKeyNames": ["MY_MIMO_API_KEY"]
+  },
+  "my-token-plan": {
+    "kind": "xiaomi-mimo",
+    "mode": "plan",
+    "apiKeyNames": ["MY_TOKEN_PLAN_KEY"]
   }
 }
 ```
@@ -618,81 +658,86 @@ refs:
       xiaomi:
         kind: xiaomi-mimo
         mode: balance
-        endpoint: https://platform.xiaomimimo.com/api/v1
-        keyNames: [MY_MIMO_COOKIE]
+        apiKeyNames: [MY_MIMO_API_KEY]
       my-token-plan:
         kind: xiaomi-mimo
         mode: plan
-        endpoint: https://platform.xiaomimimo.com/api/v1
-        keyNames: [MY_MIMO_COOKIE]
+        apiKeyNames: [MY_TOKEN_PLAN_KEY]
+        apiBase: https://token-plan-cn.xiaomimimo.com/v1
 ```
 
-显式覆盖会整体替换自动解析结果，因此 `endpoint` 与 `keyNames` 都要写。`mode` 可选值为 `balance`（只查余额）或 `plan`（只查 Token Plan）；不写时按 provider id 推断，识别不出时同时读取余额与套餐。pi-ai 的 provider profile 没有 `cookieEnv` 字段，自定义 Cookie 名请用这里的 `llm-quota.config.providers`，不要写进 `llm-pi-ai.providers.xiaomi`。
+显式覆盖会整体替换自动解析结果，因此用到的字段都要写。字段含义：
 
-**4. 生效与验证**
+- `mode`：`balance`（只查余额）或 `plan`（只查 Token Plan）；不写时按 provider id 推断，识别不出时同时读取余额与套餐。
+- `apiKeyNames`：balance 模式指推理 Key（`sk-*`）的凭据引用（默认 `XIAOMI_API_KEY` / `MIMO_API_KEY`）；plan 模式指 Token Plan Key（`tp-*` / `ttp-*`）的凭据引用。
+- `apiBase`：Token Plan 专属 Base URL（默认 `https://token-plan-cn.xiaomimimo.com/v1`）。
 
-UI 保存后立即生效；手工修改 YAML 后重启 dsh 或刷新页面。在已有会话中查看输入框下方的状态行；未配置 Cookie 时会显示「未配置 MiMo 控制台 Cookie」。
+**3. 生效与验证**
 
-适配器按 provider 类型并行请求对应控制台接口（均需 Cookie）：
+UI 保存后立即生效；手工修改 YAML 后重启 dsh 或刷新页面。在已有会话中查看输入框下方的状态行；凭证未配置时会显示「未配置 API Key」。
 
-按量计费（`mode: balance`）：
+按量计费（`mode: balance`，账务查询 OpenAPI，推理 Key）：
 
 ```http
-GET https://platform.xiaomimimo.com/api/v1/balance
-GET https://platform.xiaomimimo.com/api/v1/userProfile
-Cookie: serviceToken=<...>; userId=<...>
-x-timezone: Asia/Shanghai
+GET https://api.xiaomimimo.com/v1/platform/balance
+Authorization: Bearer sk-<...>
 ```
 
-Token Plan（`mode: plan`）：
+Token Plan（`mode: plan`，Token Plan Key；Base URL 与推理 `baseURL` 相同）：
 
 ```http
-GET https://platform.xiaomimimo.com/api/v1/tokenPlan/usage
-GET https://platform.xiaomimimo.com/api/v1/tokenPlan/detail
-Cookie: serviceToken=<...>; userId=<...>
-x-timezone: Asia/Shanghai
+GET https://token-plan-cn.xiaomimimo.com/v1/platform/token_plan
+Authorization: Bearer tp-<...>
 ```
 
-未指定 `mode` 的显式自定义覆盖仍会同时请求以上四个接口。
+未指定 `mode` 的显式自定义覆盖用同一份 `apiKeyNames` 凭据同时读取余额与套餐。
 
-返回（字段有裁剪）：
+余额返回（字段有裁剪）：
 
 ```json
 {
-  "code": 0,
-  "data": {
-    "balance": "65.27",
-    "cashBalance": "60.00",
-    "giftBalance": "5.27",
-    "frozenBalance": "0"
-  }
+  "balance_infos": [
+    {
+      "currency": "CNY",
+      "total_available": "65.27",
+      "cash_balance": "60.00",
+      "gift_balance": "5.27",
+      "frozen_balance": "0"
+    }
+  ]
 }
 ```
 
+Token Plan 返回（字段有裁剪）：
+
 ```json
 {
-  "code": 0,
-  "data": {
-    "usage": {
-      "items": [{ "name": "plan_total_token", "used": 25000000, "limit": 100000000, "percent": 0.25 }]
-    },
-    "monthUsage": {
-      "items": [{ "name": "month_total_token", "used": 5000000, "limit": 100000000, "percent": 0.05 }]
-    }
-  }
+  "object": "token_plan",
+  "plan_code": "pro",
+  "period": {
+    "start_at": "2026-09-21 23:59:59",
+    "end_at": "2027-09-21 23:59:59"
+  },
+  "quota": {
+    "total_credits": 10000000,
+    "used_credits": 1500000,
+    "remaining_credits": 8500000
+  },
+  "auto_renew": false,
+  "claw_enabled": false
 }
 ```
 
 - 按量计费只返回 `amount`、`cashBalance`、`giftBalance`、`frozenBalance` 与 `currency`，不含 `plan`。
 - Token Plan 只返回 `plan`，不含余额字段。
 - 响应中的 `mode`（`balance` / `plan`）供客户端区分标题与图标；未指定模式的自定义覆盖不返回该字段。
-- `balance` 是剩余总额，`cashBalance` 与 `giftBalance` 是拆分项；`amount` 取 `balance`，缺失时回退 `cashBalance`。
-- 币种按 `userProfile.idc` 判断：`310` 为 `CNY`，其他为 `USD`；Token Plan 模式不请求 `userProfile`。
-- `usage.items` 中的 `plan_total_token` 是套餐窗口，`compensation_total_token` 是补偿额度；`monthUsage.items` 中的 `month_total_token` 是本月额度。
-- `percent` 是 0–1 的小数；插件优先用 `used / limit` 计算百分比，字段缺失时回退 `percent`。
-- `tokenPlan/detail` 提供 `planName` 与 `currentPeriodEnd`，后者作为套餐窗口的重置时间。
-- 对应模式的接口可用即返回成功；按量模式无余额、Token Plan 模式无套餐窗口时按临时失败处理。`missing-cookie` 是终态，客户端显示「未配置 MiMo 控制台 Cookie」。
-- 自动解析覆盖 `xiaomi`、`xiaomi-token-plan-cn`、`xiaomi-token-plan-sgp`、`xiaomi-token-plan-ams` 等已知主机，并按主机推断 `mode`；自定义代理可在 `config.providers` 中用 `kind: xiaomi-mimo` 显式指定 `mode`、`endpoint`（控制台 API 基地址）和 `keyNames`。
+- `amount` 取 `total_available`，缺失时回退 `cash_balance`；`cash_balance` / `gift_balance` 是拆分项。
+- 币种取 `balance_infos[].currency`，缺省 `CNY`。
+- `quota.total_credits` 是周期总额度（含补偿积分），`used_credits` 是已用积分；`plan.used` / `plan.limit` 取这两个值，`plan.name` 取 `plan_code`。
+- 已用百分比按 `used_credits / total_credits` 计算，`used_credits` 缺失时按 `(total_credits - remaining_credits) / total_credits` 计算。
+- `period.end_at` 是 UTC 时间（`YYYY-MM-DD HH:mm:ss`），作为套餐额度的重置时间 `plan.resetAt`。
+- 对应模式的接口可用即返回成功；按量模式无余额、Token Plan 模式无套餐额度时按临时失败处理。凭证缺失返回 `missing-credential` 终态，客户端显示「未配置 API Key」。
+- 自动解析覆盖 `xiaomi`、`xiaomi-token-plan-cn`、`xiaomi-token-plan-sgp`、`xiaomi-token-plan-ams` 等已知主机，并按主机推断 `mode`；自定义代理可在 `config.providers` 中用 `kind: xiaomi-mimo` 显式指定 `mode`、`apiKeyNames` 与 `apiBase`。
 
 ## Radius（余额 + 本期已用）
 
@@ -764,10 +809,10 @@ Authorization: Bearer <HF_TOKEN>
 
 ## OpenCode Go（5h / 周 / 月订阅额度）
 
-OpenCode Go 是 opencode.ai 上的订阅产品，额度端点固定为 `GET https://opencode.ai/zen/go/v1/usage`。`opencode.ai` 同时承载 Zen 与 Go，按主机无法区分，插件按 URL 路径识别：`baseURL` 为 `opencode.ai` 且路径以 `/zen/go` 开头才是 Go，纯 `/zen` 是预付费 Zen 产品，不解析。凭证引用默认 `OPENCODE_GO_API_KEY`，兼容 `OPENCODE_API_KEY`：
+OpenCode Go 是 opencode.ai 上的订阅产品，额度端点固定为 `GET https://opencode.ai/inference/go/v1/usage`。`opencode.ai` 同时承载其他产品，按主机无法区分，插件按 URL 路径识别：`baseURL` 为 `opencode.ai` 且路径以 `/inference/go` 开头才是 Go，纯 `/inference` 不解析。凭证引用默认 `OPENCODE_GO_API_KEY`，兼容 `OPENCODE_API_KEY`：
 
 ```http
-GET https://opencode.ai/zen/go/v1/usage
+GET https://opencode.ai/inference/go/v1/usage
 Authorization: Bearer <OPENCODE_GO_API_KEY>
 ```
 
@@ -800,7 +845,7 @@ Authorization: Bearer <OPENCODE_GO_API_KEY>
 - `percent` 的语义是**已用**不是剩余，与社区同源工具（opencode-plan-usage 等）的进度条一致：新窗口是 0%，`rate-limited` 时到 100%。
 - `rolling` 与 `weekly` 缺失按临时失败处理；`monthly` 可选，缺失时面板少一行。
 
-## GitHub Copilot（Premium 请求额度）
+## GitHub Copilot（Premium 请求 / AI Credits 额度）
 
 GitHub Copilot 是订阅制额度，不走推理 Key 余额。插件读取 VS Code Copilot 扩展正在使用的内部接口 `GET https://api.github.com/copilot_internal/user`，推理主机 `api.individual.githubcopilot.com` / `api.business.githubcopilot.com` / `api.enterprise.githubcopilot.com`（任意 `*.githubcopilot.com`）都映射到该端点。凭证是 GitHub Token（`gho_` / `ghu_` / `ghp_` 或 PAT），引用默认 `COPILOT_GITHUB_TOKEN`，兼容 `GITHUB_TOKEN` / `GH_TOKEN` / `GITHUB_COPILOT_TOKEN`：
 
@@ -814,7 +859,8 @@ Authorization: Bearer <GitHub Token>
 ```json
 {
   "copilot_plan": "pro",
-  "quota_reset_date": "2026-11-01T00:00:00Z",
+  "token_based_billing": true,
+  "quota_reset_date_utc": "2026-11-01T00:00:00Z",
   "quota_snapshots": {
     "premium_interactions": { "percent_remaining": 80, "entitlement": 300, "quota_remaining": 240 },
     "chat": { "percent_remaining": 65 }
@@ -826,27 +872,29 @@ Authorization: Bearer <GitHub Token>
 
 | 字段 | 含义 |
 | --- | --- |
-| `quota_snapshots.premium_interactions` | Premium 请求额度，状态行「套餐剩 X%」 |
+| `quota_snapshots.premium_interactions` | Premium 请求 / AI Credits 额度，状态行「套餐剩 X%」 |
 | `percent_remaining` | 剩余百分比（优先使用）；缺失时用 `quota_remaining / entitlement` 推算 |
 | `unlimited` / `overage_permitted` | 任一为 `true` 时按不限量处理 |
 | `copilot_plan` | 套餐名（`pro` / `business` 等），面板标题显示 `GitHub Copilot · <plan>` |
 | `quota_snapshots.chat` | Chat 额度，面板显示「Chat 额度」 |
-| `quota_reset_date` | 额度重置时间 |
+| `token_based_billing` | AI Credits 计费标记（顶层或快照级）；存在时额度行标签为「AI 额度」，否则为「Premium 请求」 |
+| `quota_reset_date_utc` / `quota_reset_date` | 额度重置时间，`quota_reset_date_utc` 优先 |
 
 注意：
 
 - 这是**非官方内部接口**，字段或可用性可能随时变化；403 / 404 等按临时失败处理，不做回退。
-- 官方 REST 替代 `GET /users/{username}/settings/billing/premium_request/usage`（fine-grained PAT，`Plan: read` 权限）当前版本未实现。
+- 官方 REST `GET /users/{username}/settings/billing/ai_credit/usage`（fine-grained PAT，`Plan: read` 权限）只报消耗量，不含套餐额度与剩余，无法换算百分比，插件只读内部接口。
 - 凭证缺失返回 `missing-credential`，客户端显示「未配置 GitHub Token」。
 
 ## Anthropic（本月已用）
 
-Anthropic 没有余额接口，插件读取 Admin API 的成本报表，显示当前 UTC 自然月已产生费用。需要组织 **Admin API Key**（`sk-ant-admin…`，Claude Console → Settings → Admin Keys 创建），Messages 用的推理 Key 不能查询；凭证引用默认 `ANTHROPIC_ADMIN_KEY`，兼容 `ANTHROPIC_ADMIN_API_KEY`：
+Anthropic 没有余额接口，插件读取 Admin API 的用量分析接口，显示当前 UTC 自然月已产生费用。需要组织 **Admin API Key**（`sk-ant-admin…`，Claude Console → Settings → Admin Keys 创建），Messages 用的推理 Key 不能查询；凭证引用默认 `ANTHROPIC_ADMIN_KEY`，兼容 `ANTHROPIC_ADMIN_API_KEY`。Analytics 接口另需 Admin Key 具备 `read:analytics` scope：
 
 ```http
-GET https://api.anthropic.com/v1/organizations/cost_report?starting_at=<UTC 月初>&ending_at=<当前日期次日 00:00 UTC>&bucket_width=1d
+GET https://api.anthropic.com/v1/organizations/analytics/cost?starting_at=<UTC 月初>&ending_at=<当前日期次日 00:00 UTC>&group_by[]=cost_type
 x-api-key: <Admin Key>
 anthropic-version: 2023-06-01
+anthropic-beta: analytics-usage-cost-2026-08-24
 ```
 
 返回（字段有裁剪）：
@@ -854,13 +902,10 @@ anthropic-version: 2023-06-01
 ```json
 {
   "data": [
-    {
-      "results": [
-        { "amount": "1234.56", "cost_type": "tokens" },
-        { "amount": "100.00", "cost_type": "web_search" }
-      ]
-    }
-  ]
+    { "group": { "cost_type": "tokens" }, "cost": { "amount": "1234.56" } },
+    { "group": { "cost_type": "web_search" }, "cost": { "amount": "100.00" } }
+  ],
+  "next_page": null
 }
 ```
 
@@ -868,21 +913,15 @@ anthropic-version: 2023-06-01
 
 | 字段 | 含义 |
 | --- | --- |
-| `amount` | 该行费用，**USD 美分**（`"1234.56"` = $12.35），全部行求和后除以 100 得「本月已用」 |
-| `cost_type` | 费用类型（`tokens` / `web_search` 等），按类型汇总为附加信息（`costTypeBreakdown`） |
+| `cost.amount` | 该行费用，**USD 美分**（`"1234.56"` = $12.35），全部行求和后除以 100 得「本月已用」 |
+| `group.cost_type` | 费用类型（`tokens` / `web_search` 等），按类型汇总为附加信息（`costTypeBreakdown`） |
+| `next_page` | 分页游标，插件以 `page` 参数跟随，最多 100 页 |
 
-插件会附带请求用量报表补充 token 统计（失败只丢弃附加信息，不影响本月已用）：
-
-```http
-GET https://api.anthropic.com/v1/organizations/usage_report/messages?starting_at=<UTC 月初>&ending_at=<当前日期次日 00:00 UTC>&bucket_width=1d
-```
-
-其 `results` 行的 `uncached_input_tokens`、`cache_read_input_tokens`、`cache_creation.ephemeral_5m_input_tokens`、`cache_creation.ephemeral_1h_input_tokens` 计入输入，`output_tokens` 计入输出。
+插件会附带 `GET /v1/organizations/analytics/usage`（同上请求头）补充 token 统计，失败只丢弃附加信息，不影响本月已用。其 `usage` 行的 `uncached_input_tokens`、`cache_read_input_tokens`、`cache_creation.ephemeral_5m_input_tokens`、`cache_creation.ephemeral_1h_input_tokens` 计入输入，`output_tokens` 计入输出。
 
 注意：
 
-- 状态行显示「本月已用 $X」，不是余额；报表数据比实时用量滞后约 5 分钟。
-- 报表按 `bucket_width=1d` 分桶，插件把 `data[].results` 展平求和（也兼容顶层 `results`）；分页最多 100 页，游标异常或达到上限按临时失败处理。
+- 状态行显示「本月已用 $X」，不是余额；Analytics 报表通常 4 小时内刷新，分页最多 100 页，游标异常或达到上限按临时失败处理。
 - 凭证缺失返回 `missing-credential`，客户端显示「未配置 Admin Key」。
 
 ## OpenAI（本月已用）
@@ -965,9 +1004,9 @@ Authorization: Bearer <账户级 API Token>
 - 响应必须是标准 `{ success, errors, result }` 信封，`success: false` 或缺 `result` 按临时失败处理。
 - 任一凭证缺失返回 `missing-credential`，客户端显示「未配置 Cloudflare API Token 或 Account ID」。
 
-## OpenAI Codex（5h / 周订阅额度）
+## OpenAI Codex（5h / 周 / 月订阅额度）
 
-OpenAI Codex（legacy）读取的是 ChatGPT 订阅的 5 小时 / 周窗口额度，不是 API Key 账单。插件请求 ChatGPT 后端用量接口 `GET https://chatgpt.com/backend-api/wham/usage`；`chatgpt.com` 不能按主机自动映射，插件按 URL 路径识别（`chatgpt.com` 且路径含 `/backend-api`），也可在 `config.providers` 显式声明。凭证是 ChatGPT OAuth access token（如 Codex CLI 登录后的凭证），引用默认 `OPENAI_CODEX_TOKEN`，兼容 `OPENAI_CODEX_OAUTH_TOKEN` / `CHATGPT_OAUTH_TOKEN`；另需账户 ID（`ChatGPT-Account-Id` 头），引用 `OPENAI_CODEX_ACCOUNT_ID`，兼容 `CHATGPT_ACCOUNT_ID`，**两件缺一不可**：
+OpenAI Codex（legacy）读取的是 ChatGPT 订阅的 5 小时 / 周 / 月窗口额度（月窗口可选），不是 API Key 账单。插件请求 ChatGPT 后端用量接口 `GET https://chatgpt.com/backend-api/wham/usage`；`chatgpt.com` 不能按主机自动映射，插件按 URL 路径识别（`chatgpt.com` 且路径含 `/backend-api`），也可在 `config.providers` 显式声明。凭证是 ChatGPT OAuth access token（如 Codex CLI 登录后的凭证），引用默认 `OPENAI_CODEX_TOKEN`，兼容 `OPENAI_CODEX_OAUTH_TOKEN` / `CHATGPT_OAUTH_TOKEN`；另需账户 ID（`ChatGPT-Account-Id` 头），引用 `OPENAI_CODEX_ACCOUNT_ID`，兼容 `CHATGPT_ACCOUNT_ID`，**两件缺一不可**：
 
 ```http
 GET https://chatgpt.com/backend-api/wham/usage
@@ -982,7 +1021,8 @@ ChatGPT-Account-Id: <account_id>
   "plan_type": "plus",
   "rate_limit": {
     "primary_window": { "used_percent": 20, "reset_at": 1793019108 },
-    "secondary_window": { "used_percent": 40, "reset_after_seconds": 3600 }
+    "secondary_window": { "used_percent": 40, "reset_after_seconds": 3600 },
+    "monthly_window": { "used_percent": 12, "reset_at": 1796083200 }
   },
   "rate_limit_reset_credits": { "available_count": 2 },
   "additional_rate_limits": [ { "label": "o3", "used_percent": 10 } ]
@@ -995,6 +1035,7 @@ ChatGPT-Account-Id: <account_id>
 | --- | --- |
 | `rate_limit.primary_window` | 5 小时窗口 |
 | `rate_limit.secondary_window` | 周窗口 |
+| `rate_limit.monthly_window` | 月窗口（可选），字段与前两个窗口相同；缺失时面板少一行 |
 | `used_percent` | **已用**百分比，剩余 = `100 - used_percent` |
 | `reset_at` / `reset_after_seconds` | 重置时间：绝对时间戳优先，缺省用 `now + reset_after_seconds` 推算 |
 | `plan_type` | 套餐类型（`plus` / `pro` / `team` 等），作为附加信息返回 |
@@ -1004,7 +1045,7 @@ ChatGPT-Account-Id: <account_id>
 注意：
 
 - 这是从 openai/codex 源码逆向出来的**非公开内部接口**，不是公开承诺，字段与可用性可能随时变化，需要容错。
-- 状态行显示「5 小时剩 X% · 周剩 Y%」；5 小时窗口缺失按临时失败处理，周窗口可选。
+- 状态行显示「5 小时剩 X% · 周剩 Y%」；5 小时窗口缺失按临时失败处理，周窗口与月窗口可选，月窗口缺失时面板少一行。
 - 凭证缺失返回 `missing-credential`，客户端显示「未配置 ChatGPT OAuth Token」。
 
 ## 自定义或增加 provider
@@ -1031,13 +1072,13 @@ ChatGPT-Account-Id: <account_id>
 `kind` 必须是已有适配器：`account`、`anthropic`、`baseten`、`cloudflare`、`deepseek`、`fireworks`、`github-copilot`、`glm`、`huggingface`、`kimi`、`minimax`、`moonshot`、`openai`、`openai-codex`、`opencode-go`、`openrouter`、`qwen`、`radius`、`together`、`vercel-gateway`、`xai`、`xiaomi-mimo`。
 
 - 某个 provider 的显式配置会整体替代自动解析结果，因此自定义 GLM / Kimi / MiniMax / Moonshot / OpenRouter / Vercel AI Gateway 应同时提供 `endpoint` 和 `keyNames`。
-- `xiaomi-mimo` 的 `endpoint` 是控制台 API 基地址（默认 `https://platform.xiaomimimo.com/api/v1`），`keyNames` 填控制台 Cookie 的凭据引用，`mode` 可选 `balance` 或 `plan`。
-- `qwen` 的 `endpoint` 是控制台 `cli/api.json` 完整地址，`keyNames` 默认取 `QWEN_CONSOLE_TOKEN` / `BAILIAN_CONSOLE_TOKEN`。
+- `xiaomi-mimo` 的 `apiKeyNames` 在 balance 模式填推理 Key 的凭据引用（默认 `XIAOMI_API_KEY` / `MIMO_API_KEY`）、在 plan 模式填 Token Plan Key 的凭据引用；`apiBase` 是 Token Plan 专属 Base URL（默认 `https://token-plan-cn.xiaomimimo.com/v1`）。`mode` 可选 `balance` 或 `plan`。
+- `qwen` 的 `endpoint` 是控制台 `cli/api.json` 完整地址，`keyNames` 是 AccessKey ID 的引用名（默认 `ALIBABA_CLOUD_ACCESS_KEY_ID`）；AccessKey Secret 固定读 `ALIBABA_CLOUD_ACCESS_KEY_SECRET`，可选 STS 安全令牌固定读 `ALIBABA_CLOUD_SECURITY_TOKEN`。
 - `xai` 的 `endpoint` 是 Management API 基地址（默认 `https://management-api.x.ai`），`keyNames` 默认取 `XAI_MANAGEMENT_KEY` / `XAI_MANAGEMENT_API_KEY`。
 - `fireworks` 的 `endpoint` 是 Gateway API 基地址（默认 `https://api.fireworks.ai/v1`），适配器在其后补全账号与账单路径。
-- `anthropic` 的 `endpoint` 是成本报表完整地址（默认 `https://api.anthropic.com/v1/organizations/cost_report`），`keyNames` 填 Admin Key 的凭据引用；`openai` 同理（默认 `https://api.openai.com/v1/organization/costs`，`keyNames` 填 `sk-admin…` 的凭据引用）。
+- `anthropic` 的 `endpoint` 是 Analytics 成本接口完整地址（默认 `https://api.anthropic.com/v1/organizations/analytics/cost`），`keyNames` 填 Admin Key 的凭据引用；`openai` 同理（默认 `https://api.openai.com/v1/organization/costs`，`keyNames` 填 `sk-admin…` 的凭据引用）。
 - `github-copilot` 的 `endpoint` 是 `https://api.github.com/copilot_internal/user`，`keyNames` 填 GitHub Token 的凭据引用。
-- `radius` 的 `endpoint` 是网关基地址（默认 `https://radius.pi.dev`）；`huggingface` 的 `endpoint` 是 `usage-v2` 接口完整地址；`opencode-go` 的 `endpoint` 是 `https://opencode.ai/zen/go/v1/usage`，三者 `keyNames` 均可填推理 Key 的凭据引用。
+- `radius` 的 `endpoint` 是网关基地址（默认 `https://radius.pi.dev`）；`huggingface` 的 `endpoint` 是 `usage-v2` 接口完整地址；`opencode-go` 的 `endpoint` 是 `https://opencode.ai/inference/go/v1/usage`，三者 `keyNames` 均可填推理 Key 的凭据引用。
 - `openai-codex` 除 `keyNames`（ChatGPT OAuth Token 的凭据引用）外还固定读取 `OPENAI_CODEX_ACCOUNT_ID` / `CHATGPT_ACCOUNT_ID` 作为账户 ID，两者缺一不可。
 - `cloudflare` 的 `endpoint` 是 API 基地址（默认 `https://api.cloudflare.com/client/v4`），`keyNames` 填账户级 API Token 的凭据引用；账户 ID 同样固定读取 `CLOUDFLARE_ACCOUNT_ID`。
 - 显式覆盖不要求 DSH 中存在同名激活路由。
@@ -1161,10 +1202,10 @@ export default defineProvider({
 - DeepSeek API Key 余额是官方公开接口。
 - Z.AI / 智谱 与 Kimi 的额度接口不是公开文档 API，属于其前端或 CLI 正在使用的接口；字段或路径变化时，只需调整对应适配器。
 - GLM / Kimi 只返回一个有效额度窗口是合法情况；完全无法识别的响应按临时失败处理，不会覆盖旧成功数据。
-- Qwen 控制台接口与 Xiaomi MiMo 控制台接口都不是公开 API，字段可能变化，且需要控制台凭证。
+- Qwen 控制台接口不是公开 API，字段可能变化，且需要控制台凭证；MiMo 按量余额走公开的账务查询 OpenAPI（推理 Key）。
 - Baseten / Fireworks AI / Together AI 只报告已用金额，没有余额或套餐百分比；Together 的用量接口是 beta、按组织开通。Hugging Face 的 `usage-v2` 响应 schema 未写进 Hub OpenAPI，适配器按兄弟接口的行结构兼容解析。
 - xAI 账单走 Management API，需要控制台创建的 Management Key（与推理 Key 不同），金额字段是 USD 美分且预付余额以负数表示。
-- Anthropic / OpenAI 的用量走 Admin API（成本 / 用量报表），需要 Admin Key（`sk-ant-admin…` / `sk-admin…`），报表数据比实时用量略有滞后，Anthropic 的 `amount` 是 USD 美分。
+- Anthropic / OpenAI 的用量走 Admin API，需要 Admin Key（`sk-ant-admin…` / `sk-admin…`）；Anthropic 走 Analytics 接口（需 `read:analytics` scope），`amount` 为 USD 美分；OpenAI 的成本数据比实时用量略有滞后。
 - GitHub Copilot 的 `copilot_internal/user` 与 OpenAI Codex 的 `chatgpt.com/backend-api/wham/usage` 都是非公开内部接口（后者从 openai/codex 源码逆向），字段或可用性可能随时变化，需按临时失败容错。
 - Radius 的组织 / 账单接口与 Cloudflare 的 AI Gateway 计费接口需要各自的专用凭证（组织级 API Key、账户级 API Token + Account ID），与推理凭证分开管理。
 - 支持的 dsh 范围只在 `package.json` 的 `engines` 中声明；Loader 优先读取 `fiber.effectiveConfig`，回退 `fiber.config`。升级 dsh 后需重新核对目录、配置结构和 manifest 行为。

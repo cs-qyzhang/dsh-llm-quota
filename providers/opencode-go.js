@@ -1,9 +1,9 @@
 /**
- * OpenCode Go subscription quota (opencode.ai Zen Go usage endpoint).
+ * OpenCode Go subscription quota (opencode.ai Go usage endpoint).
  *
- * The endpoint is `GET /zen/go/v1/usage` on opencode.ai and answers with three
- * billing windows: `rolling` (5-hour rolling window, 20% of the monthly cap),
- * `weekly` (50%), and `monthly` (100%). Each window carries
+ * The endpoint is `GET /inference/go/v1/usage` on opencode.ai and answers with
+ * three billing windows: `rolling` (5-hour rolling window, 20% of the monthly
+ * cap), `weekly` (50%), and `monthly` (100%). Each window carries
  * `status: "ok" | "rate-limited"`, `percent` (0-100), and `resetsAt` (ISO 8601).
  *
  * `percent` is the USED share of the window cap, not the remaining share:
@@ -15,7 +15,8 @@
  *
  * `hosts` is intentionally empty: OpenCode Zen and Go share the opencode.ai
  * hostname, so host matching cannot tell them apart. Routing distinguishes Go
- * by URL path via `routeFor` (integration side, `resolve.js`).
+ * by URL path via `routeFor` (integration side, `resolve.js`): only
+ * `/inference/go` paths are Go, plain `/inference` URLs are not.
  */
 
 import { clampPercent, toIso } from './shared.js'
@@ -25,11 +26,14 @@ export const kind = 'opencode-go'
 export const hosts = {}
 
 export const KEY_NAMES = ['OPENCODE_GO_API_KEY', 'OPENCODE_API_KEY']
-export const DEFAULT_ENDPOINT = 'https://opencode.ai/zen/go/v1/usage'
+export const DEFAULT_ENDPOINT = 'https://opencode.ai/inference/go/v1/usage'
+
+const GO_PATH_PREFIX = '/inference/go'
 
 /**
- * Map an OpenCode baseURL to the Go usage endpoint. Only `/zen/go` paths are
- * Go; plain `/zen` URLs are the prepaid Zen product and return undefined.
+ * Map an OpenCode baseURL to the Go usage endpoint. Only `/inference/go`
+ * paths are Go; plain `/inference` URLs are other OpenCode products and
+ * return undefined.
  */
 export function routeFor(baseURL) {
   let url
@@ -40,7 +44,8 @@ export function routeFor(baseURL) {
   }
   if (url.hostname !== 'opencode.ai') return undefined
   const path = url.pathname.replace(/\/+$/, '')
-  if (path !== '/zen/go' && !path.startsWith('/zen/go/')) return undefined
+  const isGo = path === GO_PATH_PREFIX || path.startsWith(`${GO_PATH_PREFIX}/`)
+  if (!isGo) return undefined
   return { endpoint: DEFAULT_ENDPOINT }
 }
 

@@ -312,19 +312,20 @@ Xiaomi MiMo 型（Token Plan）：
   "kind": "xiaomi-mimo",
   "mode": "plan",
   "plan": {
-    "used": 25000000,
-    "limit": 100000000,
-    "usedPercent": 25,
-    "remainingPercent": 75,
-    "resetAt": "2026-11-01T00:00:00.000Z",
-    "name": "Lite",
-    "month": { "usedPercent": 5, "remainingPercent": 95 }
+    "used": 1500000,
+    "limit": 10000000,
+    "usedPercent": 15,
+    "remainingPercent": 85,
+    "resetAt": "2027-09-21T23:59:59.000Z",
+    "name": "pro"
   },
   "updatedAt": "2026-10-25T04:34:09.837Z"
 }
 ```
 
-`mode` 由 provider 的推理主机决定：`api.xiaomimimo.com` 为 `balance`，`token-plan-*.xiaomimimo.com` 为 `plan`；显式 `config.providers` 覆盖按 provider id 推断。未声明 `mode` 的自定义覆盖仍兼容旧行为，同时返回余额与套餐。
+`mode` 由 provider 的推理主机决定：`api.xiaomimimo.com` 为 `balance`，`token-plan-*.xiaomimimo.com` 为 `plan`；显式 `config.providers` 覆盖按 provider id 推断。未声明 `mode` 的自定义覆盖同时返回余额与套餐。
+
+Token Plan 额度通过 Token Plan API（`{baseURL}/platform/token_plan`，`Authorization: Bearer <tp-*>`）读取，`plan.name` 取 `plan_code`，`plan.resetAt` 取 UTC 的 `period.end_at`。
 
 失败：
 
@@ -346,8 +347,7 @@ Xiaomi MiMo 型（Token Plan）：
 | `unsupported` | provider 不在映射中；客户端隐藏条目 |
 | `missing-credential` | 找不到适配器需要的候选凭证 |
 | `missing-management-key` | xAI Management Key 未配置 |
-| `missing-cookie` | Xiaomi MiMo 控制台 Cookie 未配置 |
-| `missing-console-token` | Qwen Token Plan 控制台 access token 未配置 |
+| `missing-access-key` | Qwen Token Plan 的阿里云 AccessKey 未配置 |
 | `signed-out` | DeepSeek 账号未登录 |
 | `unavailable` | 当前 profile 没有对应服务 |
 | `error` | 网络、HTTP、响应解析、业务或 Provider 模块加载错误；`error` 字段带截断后的原因 |
@@ -478,8 +478,9 @@ const provider = selection?.next?.provider ?? selection?.lastUsed?.provider ?? '
 
 | 字段 | 凭据引用 |
 | --- | --- |
-| Xiaomi MiMo 控制台 Cookie | `MIMO_COOKIE` / `XIAOMI_MIMO_COOKIE` |
-| Qwen 控制台 Access Token | `QWEN_CONSOLE_TOKEN` / `BAILIAN_CONSOLE_TOKEN` |
+| OpenRouter Management Key | `OPENROUTER_MANAGEMENT_KEY` / `OPENROUTER_MANAGEMENT_API_KEY` |
+| 阿里云 AccessKey ID（Qwen） | `ALIBABA_CLOUD_ACCESS_KEY_ID` |
+| 阿里云 AccessKey Secret（Qwen） | `ALIBABA_CLOUD_ACCESS_KEY_SECRET` |
 | xAI Management Key | `XAI_MANAGEMENT_KEY` / `XAI_MANAGEMENT_API_KEY` |
 | Anthropic / OpenAI Admin Key | 两家各自的 Admin Key 引用，共用 `admin-key` 配置行 |
 | GitHub Token | `COPILOT_GITHUB_TOKEN` / `GITHUB_TOKEN` / `GH_TOKEN` / `GITHUB_COPILOT_TOKEN` |

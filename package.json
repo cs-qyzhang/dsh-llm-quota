@@ -1,6 +1,6 @@
 {
   "name": "@cs-qyzhang/dsh-llm-quota",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "type": "module",
   "description": "Shows the active model provider's remaining balance or coding-plan quota in DeepSeek Harness (dsh).",
   "license": "MIT",
@@ -32,7 +32,7 @@
     "@deepseek-ai/schemastery": "~3.19.0"
   },
   "engines": {
-    "dsh": ">=0.2.1-rc.2 <0.2.2 || >=0.2.2-0 <0.2.3",
+    "dsh": ">=0.2.1-rc.2 <0.2.2 || >=0.2.2-0 <0.2.3 || >=0.2.3-0 <0.2.4",
     "node": ">=22.13.0"
   },
   "exports": {

@@ -20,18 +20,12 @@ export async function read({ route, credentials, http, nowIso }, _route) {
     headers: { Authorization: `Bearer ${key}` },
   })
   const usages = json?.usages ?? {}
-  let fiveHour = fromUsedRatio(usages.limit_5h)
-  let weekly = fromUsedRatio(usages.limit_7d)
+  const fiveHour = fromUsedRatio(usages.limit_5h)
+  const weekly = fromUsedRatio(usages.limit_7d)
+  const monthly = fromUsedRatio(usages.limit_month_total)
 
-  if (!fiveHour || !weekly) {
-    const limits = Array.isArray(json?.limits) ? json.limits : []
-    if (!fiveHour) {
-      const detail = limits.find((entry) => Number(entry?.window?.duration) === 300)?.detail
-      fiveHour = fromQuotaDetail(detail)
-    }
-    if (!weekly) weekly = fromQuotaDetail(json?.usage)
-  }
-  if (!fiveHour && !weekly) throw new Error('invalid quota response')
+  // `usages` windows are presence-driven: the payload omits the windows a plan does not have.
+  if (!fiveHour && !weekly && !monthly) throw new Error('invalid quota response')
 
   return {
     ok: true,
@@ -39,13 +33,15 @@ export async function read({ route, credentials, http, nowIso }, _route) {
     kind: 'kimi',
     fiveHour,
     weekly,
+    monthly,
     updatedAt: nowIso(),
   }
 }
 
 function fromUsedRatio(entry) {
-  if (!entry || typeof entry.used_ratio !== 'number') return undefined
-  const usedPercent = clampPercent(Math.round(entry.used_ratio * 100))
+  const usedRatio = toRatio(entry?.used_ratio)
+  if (usedRatio === undefined) return undefined
+  const usedPercent = clampPercent(Math.round(usedRatio * 100))
   return {
     usedPercent,
     remainingPercent: clampPercent(100 - usedPercent),
@@ -53,15 +49,9 @@ function fromUsedRatio(entry) {
   }
 }
 
-function fromQuotaDetail(detail) {
-  if (!detail) return undefined
-  const total = Number(detail.limit)
-  const remaining = Number(detail.remaining)
-  if (!Number.isFinite(total) || !Number.isFinite(remaining) || total <= 0) return undefined
-  const usedPercent = clampPercent(Math.round(((total - remaining) / total) * 100))
-  return {
-    usedPercent,
-    remainingPercent: clampPercent(100 - usedPercent),
-    resetAt: toIso(detail.resetTime ?? detail.reset_time),
-  }
+// `used_ratio` is a 0..1 used fraction, served as a number or a decimal string.
+function toRatio(value) {
+  const ratio = typeof value === 'string' && value.trim() ? Number(value) : value
+  if (typeof ratio !== 'number' || !Number.isFinite(ratio)) return undefined
+  return Math.min(1, Math.max(0, ratio))
 }

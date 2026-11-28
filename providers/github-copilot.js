@@ -1,14 +1,16 @@
 /**
- * GitHub Copilot subscription quota (premium requests).
+ * GitHub Copilot subscription quota (premium requests / AI credits).
  *
  * Reads the same internal endpoint the VS Code Copilot extension uses
  * (`GET https://api.github.com/copilot_internal/user`) with a GitHub token
- * (`gho_`/`ghu_`/`ghp_` or a PAT). NOTE: this is an unofficial internal API,
- * so its shape or availability may change without notice; a 403/404 simply
- * surfaces as a transient error (no fallback here). The official REST
- * alternative is
- * `GET /users/{username}/settings/billing/premium_request/usage` (fine-grained
- * PAT with `Plan: read`), which is intentionally not implemented yet.
+ * (`gho_`/`ghu_`/`ghp_` or a PAT). This is an unofficial internal API, so its
+ * shape or availability may change without notice. Plans are billed in AI
+ * credits (1 credit = $0.01) since 2026-06-01: `quota_snapshots` balances are
+ * denominated in credits, the payload carries `token_based_billing` markers,
+ * and the reset instant also appears as `quota_reset_date_utc`. The official
+ * REST alternative `GET /users/{username}/settings/billing/ai_credit/usage`
+ * (fine-grained PAT with `Plan: read`) reports credit consumption without the
+ * plan allowance; the plugin reads the internal endpoint only.
  */
 
 import { clampPercent, toIso } from './shared.js'
@@ -41,6 +43,7 @@ export function routeFor(baseURL) {
 export const view = {
   preset: 'plan', title: 'GitHub Copilot', errors: { 'missing-credential': { key: 'missingGitHubToken' } },
   credentials: [{ id: 'github-token', refs: KEY_NAMES, label: { key: 'githubToken' }, hint: { key: 'githubTokenHint' }, placeholder: { key: 'githubTokenPlaceholder' } }],
+  messages: { en: { copilotAiCredits: 'AI credits' }, zh: { copilotAiCredits: 'AI 额度' } },
   history: [{ key: 'plan', path: 'plan.remainingPercent', unit: 'percent', label: { key: 'metricPlan' } }, { key: 'chat', path: 'chat.remainingPercent', unit: 'percent', label: { key: 'copilotChat' } }],
 }
 
@@ -50,7 +53,8 @@ export function route({ inference }) {
 }
 
 export function present(data, helpers) {
-  const result = planView(data, helpers, { compact: 'planLeft', label: 'copilotPremium' })
+  const label = data.tokenBasedBilling ? 'copilotAiCredits' : 'copilotPremium'
+  const result = planView(data, helpers, { compact: 'planLeft', label })
   if (data.chat && Number.isFinite(data.chat.remainingPercent)) {
     result.rows.push(helpers.row('copilotChat', helpers.message('remaining', { percent: data.chat.remainingPercent })))
   }
@@ -82,7 +86,7 @@ export async function read({ route, credentials, http, nowIso }, _route) {
   const plan = {
     usedPercent: clampPercent(100 - remainingPercent),
     remainingPercent,
-    resetAt: toIso(json?.quota_reset_date),
+    resetAt: toIso(json?.quota_reset_date_utc ?? json?.quota_reset_date),
   }
   if (premium.unlimited === true || premium.overage_permitted === true) plan.unlimited = true
 
@@ -94,6 +98,7 @@ export async function read({ route, credentials, http, nowIso }, _route) {
     plan,
     updatedAt: nowIso(),
   }
+  if (Boolean(json?.token_based_billing) || Boolean(premium?.token_based_billing)) result.tokenBasedBilling = true
 
   const chat = snapshotOf(json, 'chat')
   const chatRemaining = chat ? remainingPercentOf(chat) : undefined

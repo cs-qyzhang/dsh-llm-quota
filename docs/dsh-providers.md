@@ -25,10 +25,10 @@
 | DeepSeek 账号 | `deepseek-account` | 账号登录 | DSH 账号登录 | `account` | 余额 |
 | DeepSeek | `deepseek-official`、`deepseek` | `api.deepseek.com` | `DEEPSEEK_API_KEY` | `deepseek` | 余额 |
 | Z.AI / 智谱 GLM | `zai`、`zai-coding-cn` | `api.z.ai` / `open.bigmodel.cn` | `ZAI_API_KEY` / `ZAI_CODING_CN_API_KEY` | `glm` | 5h / 周套餐 |
-| Kimi For Coding | `kimi-coding` | `api.kimi.com` | `KIMI_API_KEY` | `kimi` | 5h / 周套餐 |
-| MiniMax | `minimax`、`minimax-cn` | `api.minimax.io` / `api.minimaxi.com` | `MINIMAX_API_KEY` / `MINIMAX_CN_API_KEY` | `minimax` | 5h / 周套餐 |
+| Kimi For Coding | `kimi-coding` | `api.kimi.com` | `KIMI_API_KEY` | `kimi` | 5h / 周 / 月套餐 |
+| MiniMax | `minimax`、`minimax-cn` | `api.minimax.io` / `api.minimaxi.com` / `api.minimax.cn` / `www.minimaxi.com` | `MINIMAX_API_KEY` / `MINIMAX_CN_API_KEY` | `minimax` | 5h / 周套餐 |
 | Moonshot 开放平台 | `moonshotai`、`moonshotai-cn` | `api.moonshot.ai` / `api.moonshot.cn` | `MOONSHOT_API_KEY` | `moonshot` | 余额 |
-| OpenRouter | `openrouter` | `openrouter.ai` | `OPENROUTER_API_KEY` | `openrouter` | 余额 |
+| OpenRouter | `openrouter` | `openrouter.ai` | `OPENROUTER_MANAGEMENT_KEY`（回退 `OPENROUTER_API_KEY`） | `openrouter` | 余额 |
 | Radius | `radius` | `radius.pi.dev` | `RADIUS_API_KEY` | `radius` | 余额 |
 | Vercel AI Gateway | `vercel-ai-gateway` | `ai-gateway.vercel.sh` | `AI_GATEWAY_API_KEY` | `vercel-gateway` | 余额 |
 | Baseten | `baseten` | `inference.baseten.co` | `BASETEN_API_KEY` | `baseten` | 本月已用 |
@@ -38,19 +38,19 @@
 | Anthropic | `anthropic` | `api.anthropic.com` | `ANTHROPIC_ADMIN_KEY`（Admin Key，非推理 Key） | `anthropic` | 本月已用 |
 | OpenAI | `openai` | `api.openai.com` | `OPENAI_ADMIN_KEY`（Admin Key，非推理 Key） | `openai` | 本月已用 |
 | xAI | `xai` | `api.x.ai` | `XAI_MANAGEMENT_KEY`（Management Key，非推理 Key） | `xai` | 余额 |
-| 阿里云百炼 Qwen Token Plan | `qwen-token-plan`、`qwen-token-plan-cn`、`qwen-token-plan-individual` | `token-plan.*.maas.aliyuncs.com` | `QWEN_TOKEN_PLAN_*_API_KEY` + 控制台 `QWEN_CONSOLE_TOKEN` | `qwen` | 套餐 |
-| Xiaomi MiMo（按量） | `xiaomi` | `api.xiaomimimo.com` | `XIAOMI_API_KEY` + 控制台 `MIMO_COOKIE` | `xiaomi-mimo`（balance） | 余额 |
-| Xiaomi MiMo（Token Plan） | `xiaomi-token-plan-cn`、`xiaomi-token-plan-sgp`、`xiaomi-token-plan-ams` | `token-plan-*.xiaomimimo.com` | `XIAOMI_TOKEN_PLAN_*_API_KEY` + 控制台 `MIMO_COOKIE` | `xiaomi-mimo`（plan） | 套餐 |
+| 阿里云百炼 Qwen Token Plan | `qwen-token-plan`、`qwen-token-plan-cn`、`qwen-token-plan-individual` | `token-plan.*.maas.aliyuncs.com` | `QWEN_TOKEN_PLAN_*_API_KEY` + 阿里云 AccessKey（`ALIBABA_CLOUD_ACCESS_KEY_ID` / `_SECRET`） | `qwen` | 套餐 |
+| Xiaomi MiMo（按量） | `xiaomi` | `api.xiaomimimo.com` | `XIAOMI_API_KEY` | `xiaomi-mimo`（balance） | 余额 |
+| Xiaomi MiMo（Token Plan） | `xiaomi-token-plan-cn`、`xiaomi-token-plan-sgp`、`xiaomi-token-plan-ams` | `token-plan-*.xiaomimimo.com` | `XIAOMI_TOKEN_PLAN_*_API_KEY` | `xiaomi-mimo`（plan） | 套餐 |
 | GitHub Copilot | `github-copilot` | `api.*.githubcopilot.com` | `COPILOT_GITHUB_TOKEN` / `GITHUB_TOKEN` | `github-copilot` | 套餐 |
-| OpenAI Codex（legacy） | `openai-codex` | `chatgpt.com/backend-api` | `OPENAI_CODEX_TOKEN` + `OPENAI_CODEX_ACCOUNT_ID` | `openai-codex` | 5h / 周套餐 |
-| OpenCode Go | `opencode-go` | `opencode.ai/zen/go` | `OPENCODE_GO_API_KEY` | `opencode-go` | 5h / 周套餐 |
+| OpenAI Codex（legacy） | `openai-codex` | `chatgpt.com/backend-api` | `OPENAI_CODEX_TOKEN` + `OPENAI_CODEX_ACCOUNT_ID` | `openai-codex` | 5h / 周 / 月套餐 |
+| OpenCode Go | `opencode-go` | `opencode.ai/inference/go` | `OPENCODE_GO_API_KEY` | `opencode-go` | 5h / 周 / 月套餐 |
 | Cloudflare Workers AI / AI Gateway | `cloudflare-workers-ai`、`cloudflare-ai-gateway` | `*.workers.dev` / `gateway.ai.cloudflare.com` | `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`（账户级，非推理 Token） | `cloudflare` | 余额 / 本月已用 |
 
 补充说明：
 
 - `deepseek` 是 pi-ai 目录路由，`deepseek-official` 是 DeepSeek 直连路由，两者共用余额适配器。`deepseek-official` 由 Provider 的专用 `route()` 处理，支持实时 baseURL 和 `DEEPSEEK_BASE_URL`；pi-ai 路由通常经已知 HTTPS 主机映射命中。
-- 上表按「推理主机命中已知映射」生效：把 `baseURL` 显式改成其它已知主机时，插件跟随修改后的主机（例如 `zai` 改指 `open.bigmodel.cn` 会走 GLM 国内配额接口）。少数路由靠 URL 路径区分：`opencode-go` 只认 `opencode.ai` 下的 `/zen/go` 路径，`openai-codex` 只认 `chatgpt.com` 下含 `/backend-api` 的路径。
-- Qwen 与 Xiaomi MiMo 的推理 Key 不能查询额度，分别需要控制台 token 与控制台 Cookie，配置方式见 [providers.md](providers.md#阿里云百炼-qwen-token-plan) 与 [providers.md](providers.md#xiaomi-mimo-开放平台按量余额--token-plan)。
+- 上表按「推理主机命中已知映射」生效：把 `baseURL` 显式改成其它已知主机时，插件跟随修改后的主机（例如 `zai` 改指 `open.bigmodel.cn` 会走 GLM 国内配额接口）。少数路由靠 URL 路径区分：`opencode-go` 只认 `opencode.ai` 下的 `/inference/go` 路径，`openai-codex` 只认 `chatgpt.com` 下含 `/backend-api` 的路径。
+- Qwen 的推理 Key 不能查询额度，需要阿里云 AccessKey（AK/SK）签发控制台令牌；Xiaomi MiMo 的推理 Key 与 Token Plan Key 都可以直接查询（余额 / 套餐额度）。配置方式见 [providers.md](providers.md#阿里云百炼-qwen-token-plan) 与 [providers.md](providers.md#xiaomi-mimo-开放平台按量余额--token-plan)。
 - Baseten、Fireworks AI、Together AI、Hugging Face 官方没有余额接口，状态行显示的是**当月已用金额**，不是余额或套餐百分比；Hugging Face 无金额但存在有效请求计数时才降级显示本月请求数。
 - Anthropic 与 OpenAI 同样没有余额接口，状态行显示**本月已用**，且必须使用 Console 创建的 **Admin Key**（`sk-ant-admin…` / `sk-admin…`，OpenAI 仅组织 Owner），普通推理 Key 查询不到用量。
 - xAI 的推理 Key 不能查询账单，需要 console.x.ai 创建的 Management Key，配置方式见 [providers.md](providers.md#xai预付余额)。
@@ -86,7 +86,7 @@
 
 ### 订阅 / OAuth 登录型
 
-GitHub Copilot、OpenAI Codex（legacy）、OpenCode Go、Radius 属于订阅 / OAuth 登录型，但有可读取额度的专用凭证：Copilot 用 GitHub Token、Codex 用显式配置的 ChatGPT OAuth Token + Account ID 读取订阅额度，OpenCode Go 用 `OPENCODE_GO_API_KEY` 读取 `opencode.ai/zen/go/v1/usage`，Radius 用组织级 `RADIUS_API_KEY` 读取余额；provider id 与端点见上表。
+GitHub Copilot、OpenAI Codex（legacy）、OpenCode Go、Radius 属于订阅 / OAuth 登录型，但有可读取额度的专用凭证：Copilot 用 GitHub Token、Codex 用显式配置的 ChatGPT OAuth Token + Account ID 读取订阅额度，OpenCode Go 用 `OPENCODE_GO_API_KEY` 读取 `opencode.ai/inference/go/v1/usage`，Radius 用组织级 `RADIUS_API_KEY` 读取余额；provider id 与端点见上表。
 
 Kimi、OpenRouter 等虽然也支持 OAuth 订阅登录，但它们同时提供推理 Key：配好 `apiKeyEnv` 后，Kimi / OpenRouter 仍可正常显示额度（见上表）。xAI 的订阅额度不在推理 Key 上，插件改用控制台 Management Key 读取账单（见上表）。
 

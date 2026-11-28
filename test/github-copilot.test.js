@@ -115,6 +115,77 @@ test('falls back to the remaining field when quota_remaining is missing', async 
   assert.equal(result.plan.usedPercent, 25)
 })
 
+test('reads the reset instant from quota_reset_date_utc when quota_reset_date is absent', async () => {
+  mockFetch({
+    copilot_plan: 'pro',
+    quota_reset_date_utc: '2026-12-01T00:00:00Z',
+    quota_snapshots: {
+      premium_interactions: { percent_remaining: 80 },
+    },
+  })
+
+  const result = await read(createCtx({ GITHUB_TOKEN: 'gho_test' }), ROUTE)
+
+  assert.equal(result.plan.resetAt, '2026-12-01T00:00:00.000Z')
+})
+
+test('maps AI credit era snapshots and labels the plan row with copilotAiCredits', async () => {
+  mockFetch({
+    copilot_plan: 'pro',
+    token_based_billing: true,
+    quota_reset_date_utc: '2026-12-01T00:00:00Z',
+    quota_snapshots: {
+      premium_interactions: {
+        entitlement: 1500,
+        quota_remaining: 600,
+        token_based_billing: true,
+      },
+    },
+  })
+
+  const result = await read(createCtx({ GITHUB_TOKEN: 'gho_test' }), ROUTE)
+
+  assert.equal(result.ok, true)
+  assert.equal(result.tokenBasedBilling, true)
+  assert.equal(result.plan.remainingPercent, 40)
+  assert.equal(result.plan.usedPercent, 60)
+  assert.equal(result.plan.resetAt, '2026-12-01T00:00:00.000Z')
+  assert.equal(result.view.rows[0].label.key, 'copilotAiCredits')
+})
+
+test('a snapshot-level token_based_billing marker also switches the label', async () => {
+  mockFetch({
+    copilot_plan: 'pro+',
+    quota_reset_date: '2026-12-01T00:00:00Z',
+    quota_snapshots: {
+      premium_interactions: {
+        percent_remaining: 50,
+        token_based_billing: true,
+      },
+    },
+  })
+
+  const result = await read(createCtx({ GITHUB_TOKEN: 'gho_test' }), ROUTE)
+
+  assert.equal(result.tokenBasedBilling, true)
+  assert.equal(result.view.rows[0].label.key, 'copilotAiCredits')
+})
+
+test('keeps the premium request label when no token_based_billing marker is present', async () => {
+  mockFetch({
+    copilot_plan: 'pro',
+    quota_reset_date: '2026-11-01T00:00:00Z',
+    quota_snapshots: {
+      premium_interactions: { percent_remaining: 90 },
+    },
+  })
+
+  const result = await read(createCtx({ GITHUB_TOKEN: 'gho_test' }), ROUTE)
+
+  assert.equal(result.tokenBasedBilling, undefined)
+  assert.equal(result.view.rows[0].label.key, 'copilotPremium')
+})
+
 test('marks plan unlimited while keeping percent_remaining', async () => {
   mockFetch({
     copilot_plan: 'business',

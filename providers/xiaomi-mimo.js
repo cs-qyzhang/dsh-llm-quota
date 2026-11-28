@@ -2,13 +2,15 @@
  * Xiaomi MiMo open platform.
  *
  * MiMo exposes two separate products with different DSH providers:
- *   - pay-as-you-go (`api.xiaomimimo.com`) reports the wallet balance;
- *   - Token Plan (`token-plan-*.xiaomimimo.com`) reports plan credits.
+ *   - pay-as-you-go (`api.xiaomimimo.com`) reports the wallet balance through
+ *     the billing OpenAPI, authenticated by the inference key (`sk-*`);
+ *   - Token Plan (`token-plan-*.xiaomimimo.com`) reports plan credits through the
+ *     Token Plan API, authenticated by the provider's own key (`tp-*` / `ttp-*`).
  *
- * Both figures live behind the platform console session; the inference API key
- * (`sk-*`) and Token Plan keys (`tp-*` / `ttp-*`) cannot query them. This
- * adapter therefore reads a console cookie from the credential store and, when
- * the provider type is known, only calls the matching console endpoints.
+ * When the provider type is known, only the endpoints of the matching product
+ * are called. An explicit `config.providers` override names the product API key
+ * through `apiKeyNames` (the inference key in balance mode, the Token Plan key
+ * in plan mode); without it the query reports `missing-credential`.
  */
 
 import { clampPercent, nowIso, toIso, walletBalance } from './shared.js'
@@ -19,17 +21,25 @@ export const hosts = {}
 export const MODE_BALANCE = 'balance'
 export const MODE_PLAN = 'plan'
 
-export const DEFAULT_ENDPOINT = 'https://platform.xiaomimimo.com/api/v1'
-export const COOKIE_NAMES = ['MIMO_COOKIE', 'XIAOMI_MIMO_COOKIE']
+export const DEFAULT_API_BASE = 'https://token-plan-cn.xiaomimimo.com/v1'
+export const OPENAPI_BALANCE = 'https://api.xiaomimimo.com/v1/platform/balance'
+export const API_KEY_NAMES = ['XIAOMI_API_KEY', 'MIMO_API_KEY']
 
-const PLAN_NAME = 'plan_total_token'
-const MONTH_NAME = 'month_total_token'
-const COMPENSATION_NAME = 'compensation_total_token'
 const TOKEN_PLAN_PROVIDER = /(?:^|-)token-plan(?:-|$)/
 const XIAOMI_HOST = 'xiaomimimo.com'
 
+/** The Token Plan API base of an inference `baseURL`, e.g. `https://token-plan-cn.xiaomimimo.com/v1`. */
+export function tokenPlanBase(baseURL) {
+  const url = new URL(baseURL)
+  const path = url.pathname.replace(/\/+$/, '')
+  url.pathname = path || '/v1'
+  url.search = ''
+  url.hash = ''
+  return url.href
+}
+
 /**
- * Infer which console section a MiMo provider bills through.
+ * Infer which billing product a MiMo provider uses.
  *
  * Auto-resolved routes always know the inference host, which is authoritative:
  * `token-plan-*` hosts are the Token Plan and everything else is pay-as-you-go.
@@ -53,8 +63,6 @@ export function billingMode(provider, baseURL) {
 
 export const view = {
   preset: 'plan', title: { key: 'mimoTitle' },
-  errors: { 'missing-cookie': { key: 'missingCookie' } },
-  credentials: [{ id: 'mimo-cookie', refs: COOKIE_NAMES, label: { key: 'mimoCookie' }, hint: { key: 'mimoCookieHint' }, placeholder: { key: 'mimoCookiePlaceholder' } }],
   history: [
     { key: 'amount', path: 'amount', unit: 'currency', label: { key: 'metricAmount' } },
     { key: 'plan', path: 'plan.remainingPercent', unit: 'percent', label: { key: 'metricPlan' } },
@@ -63,12 +71,17 @@ export const view = {
   ],
 }
 
-export function route({ provider, profile, inference }) {
+export function route({ provider, inference }) {
   try {
     const url = new URL(inference.baseURL)
     if (url.protocol !== 'https:' || (url.hostname !== XIAOMI_HOST && !url.hostname.endsWith(`.${XIAOMI_HOST}`))) return undefined
   } catch { return undefined }
-  return { kind, mode: billingMode(provider, inference.baseURL), endpoint: DEFAULT_ENDPOINT, keyNames: profile.cookieEnv ? [profile.cookieEnv] : COOKIE_NAMES }
+  return {
+    kind,
+    mode: billingMode(provider, inference.baseURL),
+    apiBase: tokenPlanBase(inference.baseURL),
+    apiKeyNames: inference.keyNames,
+  }
 }
 
 export function normalizeOverride({ override, provider }) {
@@ -113,45 +126,59 @@ export function present(data, { message, formatAmount, formatWindow, resetLabel,
 }
 
 export async function read(context) {
-  const { route, credentials, http, nowIso } = context
+  const { route, credentials, http } = context
   const request = async (url, headers) => {
     try { return { value: unwrap(await http.json(url, { headers })) } }
     catch (error) { return { error } }
   }
-  const cookie = await credentials.resolve(route.keyNames?.length ? route.keyNames : COOKIE_NAMES)
-  if (!cookie) return { reason: 'missing-cookie' }
 
-  const base = baseEndpoint(route.endpoint)
-  const headers = {
+  if (route.mode === MODE_PLAN) {
+    const apiKey = await credentials.resolve(route.apiKeyNames ?? [])
+    if (!apiKey) return { reason: 'missing-credential' }
+    const { plan, error } = await readPlan(route, request, apiKey)
+    if (!plan) throw temporary(error)
+    return { ...baseResult(route, MODE_PLAN), plan }
+  }
+
+  const apiKey = await credentials.resolve(route.apiKeyNames?.length ? route.apiKeyNames : API_KEY_NAMES)
+  if (!apiKey) return { reason: 'missing-credential' }
+
+  if (route.mode === MODE_BALANCE) {
+    const { wallet, error } = await readWallet(route, request, apiKey, MODE_BALANCE)
+    if (!wallet) throw temporary(error)
+    return wallet
+  }
+
+  const [balance, planResult] = await Promise.all([
+    readWallet(route, request, apiKey),
+    readPlan(route, request, apiKey),
+  ])
+  if (!balance.wallet && !planResult.plan) throw temporary(balance.error ?? planResult.error)
+  const result = balance.wallet ?? baseResult(route)
+  if (planResult.plan) result.plan = planResult.plan
+  return result
+}
+
+/** Read the wallet through the billing OpenAPI with the inference key. */
+async function readWallet(route, request, apiKey, mode) {
+  const response = await request(OPENAPI_BALANCE, {
     Accept: 'application/json',
-    Cookie: normalizeCookie(cookie),
-    'x-timezone': timezone(),
-  }
-
-  if (route.mode === MODE_BALANCE) return readBalance(route, base, headers, request)
-  if (route.mode === MODE_PLAN) return readPlan(route, base, headers, request)
-  return readAll(route, base, headers, request)
+    Authorization: `Bearer ${apiKey}`,
+  })
+  return { wallet: fromOpenBalance(route, response.value, mode), error: response.error }
 }
 
-async function readBalance(route, base, headers, request) {
-  const [balance, profile] = await Promise.all([
-    request(`${base}/balance`, headers),
-    request(`${base}/userProfile`, headers),
-  ])
+function fromOpenBalance(route, payload, mode) {
+  const info = Array.isArray(payload?.balance_infos) ? payload.balance_infos.find((entry) => entry && typeof entry === 'object') : undefined
+  if (!info) return undefined
+  const amount = money(info.total_available) ?? money(info.cash_balance)
+  const cashBalance = money(info.cash_balance)
+  const giftBalance = money(info.gift_balance)
+  const frozenBalance = money(info.frozen_balance)
+  if (amount === undefined && cashBalance === undefined && giftBalance === undefined && frozenBalance === undefined) return undefined
 
-  const ledger = balance.value ?? {}
-  const amount = money(ledger.balance) ?? money(ledger.cashBalance)
-  const cashBalance = money(ledger.cashBalance)
-  const giftBalance = money(ledger.giftBalance)
-  const frozenBalance = money(ledger.frozenBalance)
-
-  if (amount === undefined && cashBalance === undefined) {
-    const failure = balance.error
-    throw failure instanceof Error ? failure : new Error('invalid quota response')
-  }
-
-  const result = baseResult(route, MODE_BALANCE)
-  result.currency = currencyOf(profile.value, ledger)
+  const result = baseResult(route, mode)
+  result.currency = typeof info.currency === 'string' && info.currency ? info.currency : 'CNY'
   if (amount !== undefined) result.amount = amount
   if (cashBalance !== undefined) result.cashBalance = cashBalance
   if (giftBalance !== undefined) result.giftBalance = giftBalance
@@ -159,51 +186,13 @@ async function readBalance(route, base, headers, request) {
   return result
 }
 
-async function readPlan(route, base, headers, request) {
-  const [usage, detail] = await Promise.all([
-    request(`${base}/tokenPlan/usage`, headers),
-    request(`${base}/tokenPlan/detail`, headers),
-  ])
-
-  const plan = fromPlan(usage.value, detail.value)
-  if (!plan) {
-    const failure = usage.error ?? detail.error
-    throw failure instanceof Error ? failure : new Error('invalid quota response')
-  }
-
-  const result = baseResult(route, MODE_PLAN)
-  result.plan = plan
-  return result
-}
-
-async function readAll(route, base, headers, request) {
-  const [balance, usage, detail, profile] = await Promise.all([
-    request(`${base}/balance`, headers),
-    request(`${base}/tokenPlan/usage`, headers),
-    request(`${base}/tokenPlan/detail`, headers),
-    request(`${base}/userProfile`, headers),
-  ])
-
-  const ledger = balance.value ?? {}
-  const plan = fromPlan(usage.value, detail.value)
-  const amount = money(ledger.balance) ?? money(ledger.cashBalance)
-  const cashBalance = money(ledger.cashBalance)
-  const giftBalance = money(ledger.giftBalance)
-  const frozenBalance = money(ledger.frozenBalance)
-
-  if (amount === undefined && cashBalance === undefined && !plan) {
-    const failure = balance.error ?? usage.error ?? detail.error
-    throw failure instanceof Error ? failure : new Error('invalid quota response')
-  }
-
-  const result = baseResult(route)
-  result.currency = currencyOf(profile.value, ledger)
-  if (amount !== undefined) result.amount = amount
-  if (cashBalance !== undefined) result.cashBalance = cashBalance
-  if (giftBalance !== undefined) result.giftBalance = giftBalance
-  if (frozenBalance !== undefined) result.frozenBalance = frozenBalance
-  if (plan) result.plan = plan
-  return result
+/** Read the plan window through the Token Plan API. */
+async function readPlan(route, request, apiKey) {
+  const response = await request(`${apiBaseOf(route.apiBase)}/platform/token_plan`, {
+    Accept: 'application/json',
+    Authorization: `Bearer ${apiKey}`,
+  })
+  return { plan: fromTokenPlan(response.value), error: response.error }
 }
 
 function baseResult(route, mode) {
@@ -217,6 +206,10 @@ function baseResult(route, mode) {
   return result
 }
 
+function temporary(error) {
+  return error instanceof Error ? error : new Error('invalid quota response')
+}
+
 function unwrap(json) {
   if (!json || typeof json !== 'object' || Array.isArray(json)) return undefined
   if (json.code !== undefined && Number(json.code) !== 0) {
@@ -225,72 +218,24 @@ function unwrap(json) {
   return json.data ?? json
 }
 
-function fromPlan(usage, detail) {
-  if (!usage || typeof usage !== 'object') return undefined
-  const resetAt = toIso(detail?.currentPeriodEnd ?? detail?.expireTime ?? detail?.nextResetTime)
-  const total = windowOf(usage.usage, PLAN_NAME, resetAt)
-  const month = windowOf(usage.monthUsage, MONTH_NAME)
-  const compensation = windowOf(usage.usage, COMPENSATION_NAME, resetAt)
-  const primary = total ?? month
-  if (!primary && !compensation) return undefined
+function fromTokenPlan(data) {
+  const quota = data?.quota
+  if (!quota || typeof quota !== 'object') return undefined
+  const used = credits(quota.used_credits)
+  const limit = credits(quota.total_credits)
+  const remaining = credits(quota.remaining_credits)
+  if (!(limit > 0)) return undefined
+  const ratio = used !== undefined ? used / limit : remaining !== undefined ? (limit - remaining) / limit : NaN
+  if (!Number.isFinite(ratio)) return undefined
 
-  const plan = {}
-  if (primary) {
-    if (primary.used !== undefined) plan.used = primary.used
-    if (primary.limit !== undefined) plan.limit = primary.limit
-    plan.usedPercent = primary.usedPercent
-    plan.remainingPercent = primary.remainingPercent
-    if (primary.resetAt) plan.resetAt = primary.resetAt
+  const usedPercent = clampPercent(Math.round(ratio * 100))
+  const plan = { usedPercent, remainingPercent: clampPercent(100 - usedPercent), resetAt: utcIso(data.period?.end_at) }
+  if (used !== undefined) {
+    plan.used = used
+    plan.limit = limit
   }
-  if (typeof detail?.planName === 'string') plan.name = detail.planName
-  if (month) plan.month = month
-  if (compensation) plan.compensation = compensation
+  if (typeof data.plan_code === 'string' && data.plan_code) plan.name = data.plan_code
   return plan
-}
-
-function windowOf(section, name, resetAt) {
-  if (!section || typeof section !== 'object') return undefined
-  const items = Array.isArray(section.items) ? section.items.filter(Boolean) : []
-  const item = items.find((entry) => entry.name === name)
-    ?? items.find((entry) => entry.name !== COMPENSATION_NAME)
-  const window = item ? fromItem(item, resetAt) : undefined
-  if (window) return window
-  if (typeof section.percent === 'number' && Number.isFinite(section.percent)) {
-    const usedPercent = clampPercent(Math.round(section.percent * 100))
-    return {
-      usedPercent,
-      remainingPercent: clampPercent(100 - usedPercent),
-      resetAt,
-    }
-  }
-  return undefined
-}
-
-function fromItem(item, resetAt) {
-  const used = Number(item.used)
-  const limit = Number(item.limit)
-  let usedPercent
-  if (Number.isFinite(used) && Number.isFinite(limit) && limit > 0) {
-    usedPercent = clampPercent(Math.round((used / limit) * 100))
-  } else if (typeof item.percent === 'number' && Number.isFinite(item.percent)) {
-    usedPercent = clampPercent(Math.round(item.percent * 100))
-  } else {
-    return undefined
-  }
-  return {
-    used: Number.isFinite(used) ? used : undefined,
-    limit: Number.isFinite(limit) ? limit : undefined,
-    usedPercent,
-    remainingPercent: clampPercent(100 - usedPercent),
-    resetAt,
-  }
-}
-
-function currencyOf(profile, ledger) {
-  if (typeof ledger?.currency === 'string' && ledger.currency) return ledger.currency
-  const idc = Number(profile?.idc)
-  if (Number.isFinite(idc)) return idc === 310 ? 'CNY' : 'USD'
-  return 'CNY'
 }
 
 function money(value) {
@@ -306,22 +251,17 @@ function hostnameOf(baseURL) {
   }
 }
 
-function baseEndpoint(endpoint) {
-  const base = typeof endpoint === 'string' && endpoint.length > 0 ? endpoint : DEFAULT_ENDPOINT
+function apiBaseOf(apiBase) {
+  const base = typeof apiBase === 'string' && apiBase.length > 0 ? apiBase : DEFAULT_API_BASE
   return base.replace(/\/+$/, '')
 }
 
-function normalizeCookie(value) {
-  let text = value.trim()
-  const prefix = /^cookie\s*:\s*/i.exec(text)
-  if (prefix) text = text.slice(prefix[0].length).trim()
-  return text.replace(/[\r\n]+/g, ' ')
+function credits(value) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined
 }
 
-function timezone() {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-  } catch {
-    return 'UTC'
-  }
+/** `YYYY-MM-DD HH:mm:ss` values are UTC; any other format is left to `Date.parse`. */
+function utcIso(value) {
+  if (typeof value !== 'string') return undefined
+  return toIso(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value) ? `${value.replace(' ', 'T')}Z` : value)
 }
