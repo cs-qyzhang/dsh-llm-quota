@@ -1325,6 +1325,14 @@ test('mints a Qwen console token from the AccessKey and reads Token Plan usage',
         defaultBaseURL: 'https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1',
         nativeEnv: ['QWEN_TOKEN_PLAN_API_KEY'],
       },
+      'qwen-token-plan-individual-cn': {
+        defaultBaseURL: 'https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1',
+        nativeEnv: ['QWEN_TOKEN_PLAN_INDIVIDUAL_CN_API_KEY'],
+      },
+      'qwen-token-plan-individual': {
+        defaultBaseURL: 'https://token-plan.maas.qwencloudapi.com/compatible-mode/v1',
+        nativeEnv: ['QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY'],
+      },
     },
     keys: { ALIBABA_CLOUD_ACCESS_KEY_ID: 'LTAI-mint', ALIBABA_CLOUD_ACCESS_KEY_SECRET: 'secret-mint' },
   })
@@ -1376,6 +1384,25 @@ test('mints a Qwen console token from the AccessKey and reads Token Plan usage',
   assert.match(calls[3].url, /^https:\/\/bailian-singapore-cs\.alibabacloud\.com\/cli\/api\.json\?/)
   assert.match(calls[3].url, /action=IntlBroadScopeAspnGateway/)
   assert.equal(new URLSearchParams(calls[3].init.body).get('region'), 'ap-southeast-1')
+
+  const individualCn = await body(await host.request('qwen-token-plan-individual-cn'))
+  assert.equal(individualCn.ok, true)
+  assert.equal(individualCn.kind, 'qwen')
+  assert.equal(individualCn.plan.remainingPercent, 50)
+
+  const individual = await body(await host.request('qwen-token-plan-individual'))
+  assert.equal(individual.ok, true)
+  assert.equal(individual.plan.remainingPercent, 50)
+
+  assert.equal(calls[4].url, 'https://modelstudio.cn-beijing.aliyuncs.com/modelstudio/cli/generateAccessToken')
+  assert.match(calls[5].url, /^https:\/\/bailian-cs\.console\.aliyun\.com\/cli\/api\.json\?/)
+  assert.match(calls[5].url, /action=BroadScopeAspnGateway/)
+  assert.equal(new URLSearchParams(calls[5].init.body).get('region'), 'cn-beijing')
+
+  assert.equal(calls[6].url, 'https://modelstudio.ap-southeast-1.aliyuncs.com/modelstudio/cli/generateAccessToken')
+  assert.match(calls[7].url, /^https:\/\/bailian-singapore-cs\.alibabacloud\.com\/cli\/api\.json\?/)
+  assert.match(calls[7].url, /action=IntlBroadScopeAspnGateway/)
+  assert.equal(new URLSearchParams(calls[7].init.body).get('region'), 'ap-southeast-1')
 })
 
 test('mints a fresh Qwen console token for every quota read', async (t) => {

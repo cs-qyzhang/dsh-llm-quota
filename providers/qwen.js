@@ -41,6 +41,14 @@ const GATEWAYS = {
     host: 'bailian-singapore-cs.alibabacloud.com',
     action: 'IntlBroadScopeAspnGateway',
   },
+  'token-plan.maas.qianwenaiapi.com': {
+    host: 'bailian-cs.console.aliyun.com',
+    action: 'BroadScopeAspnGateway',
+  },
+  'token-plan.maas.qwencloudapi.com': {
+    host: 'bailian-singapore-cs.alibabacloud.com',
+    action: 'IntlBroadScopeAspnGateway',
+  },
 }
 
 const REGIONS = {

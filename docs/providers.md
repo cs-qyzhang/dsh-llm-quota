@@ -70,7 +70,7 @@ Baseten、Fireworks AI、Together AI 官方没有余额接口，插件显示的�
 
 少数适配器不靠静态主机映射，而是在自己的 Provider 模块中实现可异步的 `route(context)`，按实时目录、profile 和 URL 匹配：`opencode-go` 只认 `opencode.ai` 下的 `/inference/go` 路径（纯 `/inference` 不解析），`openai-codex` 只认 `chatgpt.com` 下含 `/backend-api` 的路径，`cloudflare` 认 `api.cloudflare.com` / `gateway.ai.cloudflare.com` / `*.workers.dev`（账户 ID 是按凭证的，静态映射表达不了），`github-copilot` 也接受任意 `*.githubcopilot.com` 主机。部分模块内部的 `routeFor()` 只是该 Provider 的私有辅助函数，不是通用注册契约，新增供应商不应向 `resolve.js` 添加品牌分支。
 
-小米 MiMo 的主机（`api.xiaomimimo.com` 与 `token-plan-*.xiaomimimo.com`）统一走专用适配器 `xiaomi-mimo`：按量余额用推理 Key 读账务 OpenAPI，Token Plan 额度用 provider 自己的 Key 调 Token Plan API；阿里云百炼 Token Plan 的主机（`token-plan.*.maas.aliyuncs.com`）不能用推理 Key 查额度，改走控制台网关适配器 `qwen`。两者的细节见后文。
+小米 MiMo 的主机（`api.xiaomimimo.com` 与 `token-plan-*.xiaomimimo.com`）统一走专用适配器 `xiaomi-mimo`：按量余额用推理 Key 读账务 OpenAPI，Token Plan 额度用 provider 自己的 Key 调 Token Plan API；阿里云百炼 Token Plan 的主机（`token-plan.maas.qwencloudapi.com`、`token-plan.maas.qianwenaiapi.com` 与 `token-plan.*.maas.aliyuncs.com`）不能用推理 Key 查额度，改走控制台网关适配器 `qwen`。两者的细节见后文。
 
 OAuth-only 路由按 provider 区分处理。MiMo、Qwen、xAI、Anthropic、OpenAI、GitHub Copilot、OpenAI Codex、OpenCode Go、Cloudflare 和 DeepSeek 的专用 `route()` 默认在 OAuth-only gate 之前尝试，以使用各自控制台或专用凭证；该行为由 `allowSpecialBeforeOAuth` 控制，可显式关闭。专用路由仍要求 DSH 中存在激活的目录和可用 profile，凭证缺失时返回适配器定义的缺失凭证原因。其余 OAuth-only 路由、未知代理、自托管地址和未激活 provider 均返回 `unsupported`，不向上游发送凭证。自定义代理可通过 `config.providers` 显式声明额度端点和凭证引用；显式覆盖在该 gate 之前处理。
 
@@ -507,7 +507,7 @@ Authorization: Bearer <Management Key>
 
 ## 阿里云百炼 Qwen Token Plan
 
-DSH 的 `qwen-token-plan`、`qwen-token-plan-cn`、`qwen-token-plan-individual` 使用 Token Plan 专属推理 Key（`sk-sp-*`）。该 Key 只能调用模型，不能查询套餐额度；额度必须通过控制台网关读取，请求需要**控制台访问令牌**。插件用**阿里云 AccessKey（AK/SK）**通过 ModelStudio OpenAPI `GenerateCLIAccessToken` 自动签发该令牌，因此配置的是长期有效的 AccessKey，而不是推理 Key。
+DSH 的 `qwen-token-plan`、`qwen-token-plan-cn`、`qwen-token-plan-individual`、`qwen-token-plan-individual-cn` 使用 Token Plan 专属推理 Key（`sk-sp-*`）。该 Key 只能调用模型，不能查询套餐额度；额度必须通过控制台网关读取，请求需要**控制台访问令牌**。插件用**阿里云 AccessKey（AK/SK）**通过 ModelStudio OpenAPI `GenerateCLIAccessToken` 自动签发该令牌，因此配置的是长期有效的 AccessKey，而不是推理 Key。
 
 配置步骤：
 
@@ -563,10 +563,12 @@ refs:
 
 插件按推理主机选择控制台网关：
 
-| DSH provider | 推理主机 | 控制台网关 | region |
-| --- | --- | --- | --- |
-| `qwen-token-plan-cn` | `token-plan.cn-beijing.maas.aliyuncs.com` | `bailian-cs.console.aliyun.com` | `cn-beijing` |
-| `qwen-token-plan` / `qwen-token-plan-individual` | `token-plan.ap-southeast-1.maas.aliyuncs.com` | `bailian-singapore-cs.alibabacloud.com` | `ap-southeast-1` |
+| 推理主机 | 控制台网关 | region |
+| --- | --- | --- |
+| `token-plan.maas.qianwenaiapi.com` | `bailian-cs.console.aliyun.com` | `cn-beijing` |
+| `token-plan.cn-beijing.maas.aliyuncs.com` | `bailian-cs.console.aliyun.com` | `cn-beijing` |
+| `token-plan.maas.qwencloudapi.com` | `bailian-singapore-cs.alibabacloud.com` | `ap-southeast-1` |
+| `token-plan.ap-southeast-1.maas.aliyuncs.com` | `bailian-singapore-cs.alibabacloud.com` | `ap-southeast-1` |
 
 请求（与官方 CLI 相同的控制台接口）：
 

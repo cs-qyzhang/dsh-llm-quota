@@ -38,7 +38,7 @@
 | Anthropic | `anthropic` | `api.anthropic.com` | `ANTHROPIC_ADMIN_KEY`（Admin Key，非推理 Key） | `anthropic` | 本月已用 |
 | OpenAI | `openai` | `api.openai.com` | `OPENAI_ADMIN_KEY`（Admin Key，非推理 Key） | `openai` | 本月已用 |
 | xAI | `xai` | `api.x.ai` | `XAI_MANAGEMENT_KEY`（Management Key，非推理 Key） | `xai` | 余额 |
-| 阿里云百炼 Qwen Token Plan | `qwen-token-plan`、`qwen-token-plan-cn`、`qwen-token-plan-individual` | `token-plan.*.maas.aliyuncs.com` | `QWEN_TOKEN_PLAN_*_API_KEY` + 阿里云 AccessKey（`ALIBABA_CLOUD_ACCESS_KEY_ID` / `_SECRET`） | `qwen` | 套餐 |
+| 阿里云百炼 Qwen Token Plan | `qwen-token-plan`、`qwen-token-plan-cn`、`qwen-token-plan-individual`、`qwen-token-plan-individual-cn` | `token-plan.maas.qwencloudapi.com` / `token-plan.maas.qianwenaiapi.com` / `token-plan.*.maas.aliyuncs.com` | `QWEN_TOKEN_PLAN_*_API_KEY` + 阿里云 AccessKey（`ALIBABA_CLOUD_ACCESS_KEY_ID` / `_SECRET`） | `qwen` | 套餐 |
 | Xiaomi MiMo（按量） | `xiaomi` | `api.xiaomimimo.com` | `XIAOMI_API_KEY` | `xiaomi-mimo`（balance） | 余额 |
 | Xiaomi MiMo（Token Plan） | `xiaomi-token-plan-cn`、`xiaomi-token-plan-sgp`、`xiaomi-token-plan-ams` | `token-plan-*.xiaomimimo.com` | `XIAOMI_TOKEN_PLAN_*_API_KEY` | `xiaomi-mimo`（plan） | 套餐 |
 | GitHub Copilot | `github-copilot` | `api.*.githubcopilot.com` | `COPILOT_GITHUB_TOKEN` / `GITHUB_TOKEN` | `github-copilot` | 套餐 |
